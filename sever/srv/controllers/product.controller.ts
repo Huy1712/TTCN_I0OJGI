@@ -1,6 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/db';
 import { sendResponse } from '../utils/response';
+import { productInclude } from '../admin';
+import { ProductStatus } from '@prisma/client';
+
+const publicStatus = ProductStatus.ACTIVE;
+
+export const listCollections = async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const collections = await prisma.collection.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
+    sendResponse(res, 200, true, 'Bộ sưu tập', collections);
+  } catch (error) { next(error); }
+};
 
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -8,10 +19,8 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     const isFeatured = featured === 'true';
 
     const products = await prisma.product.findMany({
-      where: featured !== undefined ? { isFeatured } : {},
-      include: {
-        images: true,
-      },
+      where: { status: publicStatus, ...(featured !== undefined ? { isFeatured } : {}) },
+      include: productInclude,
       orderBy: { createdAt: 'desc' },
     });
 
@@ -25,9 +34,9 @@ export const getProductBySlug = async (req: Request, res: Response, next: NextFu
   try {
     const { slug } = req.params;
     const product = await prisma.product.findUnique({
-      where: { slug },
+      where: { slug, status: publicStatus },
       include: {
-        images: true,
+        ...productInclude,
         reviews: {
           include: { user: { select: { fullName: true } } },
         },

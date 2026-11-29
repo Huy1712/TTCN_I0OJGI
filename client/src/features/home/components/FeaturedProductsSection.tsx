@@ -35,19 +35,19 @@ export const FeaturedProductsSection: React.FC<
       data-figma-tag="Section: FeaturedProductsSection"
       className="figma-node py-20 max-w-7xl mx-auto px-4 sm:px-6"
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+      <div className="flex flex-col gap-5 mb-12">
         <div>
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#B98C68] block mb-2">
             Curated Editions &bull; Sản Phẩm Nổi Bật
           </span>
-          <h2 className="font-serif-editorial text-3xl sm:text-5xl text-[#342A2A]">
+          <h2 className="font-serif-editorial text-3xl sm:text-5xl lg:whitespace-nowrap text-[#342A2A]">
             Tuyển Tập Bộ Nails Nghệ Thuật Thủ Công
           </h2>
         </div>
 
-        {/* Category Filter Pills (Giống hệt bản demo) */}
+        {/* Category Filter Pills */}
         <div
-          className="flex flex-wrap gap-2"
+          className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
           role="tablist"
           aria-label="Lọc bộ sưu tập"
         >
@@ -60,8 +60,8 @@ export const FeaturedProductsSection: React.FC<
                 onClick={() => setActiveFilter(btn.id)}
                 className={
                   isCurrent
-                    ? "filter-pill px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#342A2A] text-[#FFFCF8] transition"
-                    : "filter-pill px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#E8D4C9]/60 text-[#342A2A] hover:bg-[#E8D4C9] transition"
+                    ? "filter-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#342A2A] text-[#FFFCF8] transition"
+                    : "filter-pill shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[#E8D4C9]/60 text-[#342A2A] hover:bg-[#E8D4C9] transition"
                 }
               >
                 {btn.label}

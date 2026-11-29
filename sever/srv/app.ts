@@ -11,6 +11,9 @@ import customOrderRoutes from './routes/customOrder.routes';
 import cartRoutes from './routes/cart.routes';
 import accountRoutes from './routes/account.routes';
 import orderRoutes from './routes/order.routes';
+import { adminRoutes, customDesignRoutes, productMedia, receiptRoutes } from './admin';
+import { listCollections } from './controllers/product.controller';
+import { momoRoutes } from './momo';
 
 import { notFoundHandler, globalErrorHandler } from './middlewares/errorHandler';
 
@@ -36,6 +39,7 @@ app.use(
     cookie: {
       secure: false, // Đặt là true nếu chạy trên HTTPS ở môi trường Production
       httpOnly: true,
+      sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000, // Thời gian sống của session: 1 ngày
     },
   })
@@ -49,6 +53,12 @@ app.use('/api/custom-orders', customOrderRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/orders', receiptRoutes);
+app.use('/api/custom-design-requests', customDesignRoutes);
+app.use('/api/payments/momo', momoRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/media/products', productMedia);
+app.get('/api/collections', listCollections);
 
 // Error Handling Middlewares
 app.use(notFoundHandler);

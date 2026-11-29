@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/db';
 import { sendResponse } from '../utils/response';
+import { NailShape, NailLength } from '@prisma/client';
 
 export const getCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = Number(req.params.userId);
+    const userId = Number((req.session as typeof req.session & { userId?: number }).userId);
+    if (!userId) return sendResponse(res, 401, false, 'Vui lòng đăng nhập.');
 
     const cart = await prisma.cart.findUnique({
       where: { userId },
@@ -23,7 +25,12 @@ export const getCart = async (req: Request, res: Response, next: NextFunction) =
 
 export const addToCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { userId, productId, quantity } = req.body;
+    const userId = Number((req.session as typeof req.session & { userId?: number }).userId);
+    if (!userId) return sendResponse(res, 401, false, 'Vui lòng đăng nhập.');
+    const { productId, quantity = 1, shape, length } = req.body;
+    if (!Number.isInteger(Number(productId)) || Number(productId) <= 0 || !Object.values(NailShape).includes(shape) ||
+        !Object.values(NailLength).includes(length) || !Number.isInteger(quantity) || quantity < 1)
+      return sendResponse(res, 400, false, 'Sản phẩm, biến thể hoặc số lượng không hợp lệ.');
 
     let cart = await prisma.cart.findUnique({ where: { userId: Number(userId) } });
 
@@ -33,9 +40,11 @@ export const addToCart = async (req: Request, res: Response, next: NextFunction)
 
     const cartItem = await prisma.cartItem.upsert({
       where: {
-        cartId_productId: {
+        cartId_productId_shape_length: {
           cartId: cart.id,
           productId: Number(productId),
+          shape,
+          length,
         },
       },
       update: {
@@ -44,6 +53,8 @@ export const addToCart = async (req: Request, res: Response, next: NextFunction)
       create: {
         cartId: cart.id,
         productId: Number(productId),
+        shape,
+        length,
         quantity: quantity || 1,
       },
     });

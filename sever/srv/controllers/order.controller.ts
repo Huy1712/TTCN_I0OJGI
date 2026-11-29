@@ -6,6 +6,8 @@ import {
   PaymentMethod,
   Prisma,
 } from '@prisma/client';
+import { notify } from '../email';
+import { momoEnabled } from '../momo';
 import { prisma } from '../config/db';
 import { sendResponse } from '../utils/response';
 
@@ -449,7 +451,9 @@ export const createOrder = async (
         ? PaymentMethod.COD
         : body.paymentMethod === 'BANK_TRANSFER'
           ? PaymentMethod.BANK_TRANSFER
-          : null;
+          : body.paymentMethod === 'MOMO' && momoEnabled()
+            ? PaymentMethod.MOMO
+            : null;
     if (!paymentMethod) {
       throw new CheckoutError(
         'Phương thức thanh toán không được hỗ trợ.',
@@ -539,7 +543,7 @@ export const createOrder = async (
                 'IDEMPOTENCY_KEY_REUSED'
               );
             }
-            return replay;
+            return { order: replay, created: false };
           }
 
           const user = await transaction.user.findUnique({
@@ -660,10 +664,7 @@ export const createOrder = async (
             data: {
               orderId: order.id,
               method: paymentMethod,
-              status:
-                paymentMethod === PaymentMethod.BANK_TRANSFER
-                  ? 'AWAITING_VERIFICATION'
-                  : 'PENDING',
+              status: 'PENDING',
               amount: quote.totalAmount,
               transferReference,
             },
@@ -682,10 +683,11 @@ export const createOrder = async (
             data: { orderId: order.id, toStatus: 'PENDING' },
           });
 
-          return transaction.order.findUniqueOrThrow({
+          const saved = await transaction.order.findUniqueOrThrow({
             where: { id: order.id },
             include: orderInclude,
           });
+          return { order: saved, created: true };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
       );
@@ -724,7 +726,8 @@ export const createOrder = async (
     if (!order) {
       throw new Error('Không thể hoàn tất giao dịch đặt hàng.');
     }
-    sendResponse(res, 201, true, 'Đặt hàng thành công.', toOrderResponse(order));
+    if (order.created) notify('ORDER_RECEIVED', order.order.contactEmail, `Đã nhận đơn hàng ${order.order.orderCode}`, { userId, orderId: order.order.id });
+    sendResponse(res, order.created ? 201 : 200, true, 'Đặt hàng thành công.', toOrderResponse(order.order));
   } catch (error) {
     next(error);
   }

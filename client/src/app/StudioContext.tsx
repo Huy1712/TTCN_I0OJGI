@@ -11,11 +11,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { formatVnd } from "../config/brand";
 import { useAuth } from "../features/auth/AuthProvider";
 import {
-  ALL_COLLECTIONS,
-  HOME_PREVIEW_PRODUCTS,
   HomeCollectionPreview,
   HomeProductPreview,
 } from "../features/home/homeFixtures";
+import { catalogChanged, loadCatalog } from "../features/catalog/catalogApi";
 
 export type AnimeMotionMode = "sakura-gold" | "prism-silk" | "minimal";
 
@@ -190,27 +189,43 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
   const navigate = useNavigate();
   const { user, login } = useAuth();
 
-  const [products] = useState<HomeProductPreview[]>(HOME_PREVIEW_PRODUCTS);
-  const [collections] = useState<HomeCollectionPreview[]>(ALL_COLLECTIONS);
+  const [products, setProducts] = useState<HomeProductPreview[]>([]);
+  const [collections, setCollections] = useState<HomeCollectionPreview[]>([]);
+  useEffect(() => {
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      const current = controller = new AbortController();
+      void loadCatalog(current.signal).then(data => {
+        if (current.signal.aborted) return;
+        setProducts(data.products);
+        setCollections(data.collections);
+        setCart(items => items.flatMap(item => {
+          const product = data.products.find(p => p.id === item.product.id);
+          return product && product.stock && product.shapeOptions.includes(item.selectedShape) &&
+            product.lengthOptions.includes(item.selectedLength)
+            ? [{ ...item, product, quantity: Math.min(item.quantity, product.stock) }] : [];
+        }));
+      }).catch(error => { if (!current.signal.aborted) console.error("Không tải được danh mục.", error); });
+    };
+    refresh();
+    window.addEventListener(catalogChanged, refresh);
+    window.addEventListener("focus", refresh);
+    const onStorage = (e: StorageEvent) => { if (e.key === catalogChanged) refresh(); };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      controller?.abort();
+      window.removeEventListener(catalogChanged, refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
   const [animeMode, setAnimeModeState] =
     useState<AnimeMotionMode>("sakura-gold");
   const [figmaGuidesActive, setFigmaGuidesActive] = useState<boolean>(false);
 
   // Giỏ hàng khởi tạo sẵn 2 sản phẩm giống hệt bản demo
-  const [cart, setCart] = useState<CartItemEntry[]>([
-    {
-      product: HOME_PREVIEW_PRODUCTS[0],
-      quantity: 1,
-      selectedShape: "Almond",
-      selectedLength: "Medium",
-    },
-    {
-      product: HOME_PREVIEW_PRODUCTS[1],
-      quantity: 1,
-      selectedShape: "Coffin",
-      selectedLength: "Medium",
-    },
-  ]);
+  const [cart, setCart] = useState<CartItemEntry[]>([]);
 
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [storyModalProduct, setStoryModalProduct] =
@@ -290,6 +305,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
       if (
         !Number.isInteger(quantity) ||
         quantity < 1 ||
+        (product.stock !== undefined && quantity > product.stock) ||
         !product.shapeOptions.includes(shape) ||
         !product.lengthOptions.includes(length)
       ) {

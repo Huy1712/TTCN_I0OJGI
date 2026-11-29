@@ -30,7 +30,7 @@ export const CheckoutPage: React.FC = () => {
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [loadingAddresses, setLoadingAddresses] = useState(false);
   const [addressLoadError, setAddressLoadError] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"BANK_TRANSFER" | "COD">(
+  const [paymentMethod, setPaymentMethod] = useState<"BANK_TRANSFER" | "COD" | "MOMO">(
     "BANK_TRANSFER"
   );
   const [transferReference, setTransferReference] = useState("VCB-NA2026-LUX");
@@ -42,6 +42,14 @@ export const CheckoutPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [createdOrderCode, setCreatedOrderCode] = useState("");
+  const [receiptOrderId, setReceiptOrderId] = useState<number | null>(null);
+  const [receiptSent, setReceiptSent] = useState(false);
+  const [momoAvailable, setMomoAvailable] = useState(false);
+  useEffect(() => {
+    const c = new AbortController();
+    void orderApi.momoEnabled(c.signal).then(enabled => { if (!c.signal.aborted) setMomoAvailable(enabled); }).catch(() => {});
+    return () => c.abort();
+  }, []);
   const idempotencyKeyRef = useRef<string | null>(null);
   const quoteRequestIdRef = useRef(0);
 
@@ -272,8 +280,15 @@ export const CheckoutPage: React.FC = () => {
       });
       clearCart();
       setCreatedOrderCode(order.orderCode);
+      setReceiptOrderId(paymentMethod === "BANK_TRANSFER" ? order.id : null);
+      setReceiptSent(false);
       setAppliedCouponCode("");
       setCouponCode("");
+      if (paymentMethod === "MOMO") {
+        try { await orderApi.openMomo(order.id); }
+        catch (error) { showToast(error instanceof Error ? error.message : "Không mở được MoMo."); navigate("/account"); }
+        return;
+      }
       showToast(`Đặt hàng thành công. Mã đơn hàng: ${order.orderCode}`);
     } catch (error) {
       const message =
@@ -287,6 +302,23 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <section className="py-12 max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+      {receiptOrderId !== null && (receiptSent ? <p role="status">Đã gửi biên lai để đối soát.</p> :
+        <form className="p-4 border rounded-xl space-y-2" onSubmit={async e => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const file = data.get("receipt");
+          if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024) { setOrderError("Chọn ảnh biên lai tối đa 5 MB."); return; }
+          setIsSubmitting(true); setOrderError("");
+          try { await orderApi.uploadReceipt(receiptOrderId, file, String(data.get("reference"))); setReceiptSent(true); }
+          catch (err) { setOrderError(err instanceof Error ? err.message : "Không gửi được biên lai."); }
+          finally { setIsSubmitting(false); }
+        }}>
+          <h2>Gửi biên lai đơn {createdOrderCode}</h2>
+          <label className="block">Mã tham chiếu <input className="border px-2" name="reference" maxLength={100} required /></label>
+          <label className="block">Ảnh biên lai <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+          <button type="submit" disabled={isSubmitting} className="border px-3 py-1 rounded">Gửi đối soát</button>
+          {orderError && <p role="alert">{orderError}</p>}
+        </form>)}
       <div>
         <h1 className="font-serif-editorial text-3xl sm:text-5xl text-[#342A2A] mt-1">
           Giỏ Hàng &amp; Xác Nhận Đơn Hàng Atelier
@@ -533,11 +565,12 @@ export const CheckoutPage: React.FC = () => {
                   value={paymentMethod}
                   onChange={(e) =>
                     setPaymentMethod(
-                      e.target.value as "BANK_TRANSFER" | "COD"
+                      e.target.value as typeof paymentMethod
                     )
                   }
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1EA] border border-[#342A2A]/15 text-sm"
                 >
+                  {momoAvailable && <option value="MOMO">MoMo Sandbox (thử nghiệm)</option>}
                   <option value="BANK_TRANSFER">
                     Chuyển khoản Ngân hàng (Vietcombank — Đối soát mã GD)
                   </option>

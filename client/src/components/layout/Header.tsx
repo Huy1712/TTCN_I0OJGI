@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimeMotionMode, useStudio } from "../../app/StudioContext";
 import { brandConfig } from "../../config/brand";
@@ -13,24 +13,57 @@ export const Header: React.FC = () => {
     setAnimeMode,
     cartTotalQuantity,
     openCart,
-    openAuthModal,
     demoUserEmail,
     setDemoSession,
     showToast,
   } = useStudio();
 
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [displayOpen, setDisplayOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const accountRef = useRef<HTMLDivElement>(null);
+  const displayRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const activeEmail = user?.email || demoUserEmail;
+  const accountName = activeEmail?.split("@")[0] || "";
+  const accountInitial = accountName.charAt(0).toUpperCase() || "A";
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+
+      if (!accountRef.current?.contains(target)) {
+        setAccountOpen(false);
+      }
+
+      if (!displayRef.current?.contains(target)) {
+        setDisplayOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const scrollToSection = (sectionId: string) => {
+    setMobileOpen(false);
+
     if (location.pathname !== "/") {
       navigate("/");
       window.setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) el.scrollIntoView({ behavior: "smooth" });
+        document
+          .getElementById(sectionId)
+          ?.scrollIntoView({ behavior: "smooth" });
       }, 120);
-    } else {
-      const el = document.getElementById(sectionId);
-      if (el) el.scrollIntoView({ behavior: "smooth" });
+      return;
     }
+
+    document
+      .getElementById(sectionId)
+      ?.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleLogout = async () => {
@@ -39,219 +72,366 @@ export const Header: React.FC = () => {
         await logout();
       }
     } catch {
-      // Ignore if backend offline
+      // Backend có thể đang tắt trong chế độ demo.
     }
+
     setDemoSession(null, "CUSTOMER");
+    setAccountOpen(false);
     showToast("Đã đăng xuất khỏi phiên làm việc.");
     navigate("/");
   };
 
-  const isTabActive = (path: string) => {
+  const handleSearchSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const q = searchQuery.trim();
+    if (q) {
+      navigate(`/catalog?q=${encodeURIComponent(q)}`);
+      setSearchOpen(false);
+      setSearchQuery("");
+      setMobileOpen(false);
+    }
+  };
+
+  const toggleSearch = () => {
+    setSearchOpen((open) => {
+      const next = !open;
+      if (next) {
+        setTimeout(() => searchInputRef.current?.focus(), 50);
+      }
+      return next;
+    });
+  };
+
+  const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
     return location.pathname.startsWith(path);
   };
 
+  const navClass =
+    "whitespace-nowrap text-[13px] font-medium text-[#342A2A]/75 transition hover:text-[#342A2A]";
+
   return (
-    <>
-      {/* TOP STUDIO SWITCHER BAR (FIGMA / MOTION / VIEW CONTROLS ) */}
-      <div className="sticky top-0 z-50 bg-[#342A2A] text-[#FFFCF8] border-b border-[#B98C68]/30 px-3 py-2 text-xs">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#B98C68]/25 text-[#E8D4C9] font-semibold tracking-wider uppercase text-[10px]">
-              <span className="w-2 h-2 rounded-full bg-[#E8B7B1] animate-ping"></span>
-              Figma + Cinematic Live Studio
-            </span>
-            <span className="hidden xl:inline text-[#E8D4C9]/80">
-              Chuyển đổi trực tiếp giữa Giao diện Điện ảnh (Task 03), Hiệu ứng nền Anime &amp; Bản vẽ Figma Spec
-            </span>
-          </div>
+    <header className="sticky top-0 z-50 border-b border-[#342A2A]/10 bg-[#F7F1EA]/95 backdrop-blur-md">
+      <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-5 px-4 sm:px-6 lg:gap-8">
+        {/* Menu di động */}
+        <button
+          type="button"
+          aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((open) => !open)}
+          className="shrink-0 text-xl text-[#342A2A] lg:hidden"
+        >
+          {mobileOpen ? "×" : "☰"}
+        </button>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* 3 Primary Studio Views from Demo + Full Pages */}
-            <button
-              id="tab-storefront"
-              type="button"
-              onClick={() => navigate("/")}
-              className={`px-3 py-1 rounded-full font-medium transition ${
-                isTabActive("/")
-                  ? "bg-[#B98C68] text-[#FFFCF8]"
-                  : "bg-white/10 hover:bg-white/20 text-[#F7F1EA]"
-              }`}
-            >
-              1. Trang Chủ Cinematic
-            </button>
-            <button
-              id="tab-figma"
-              type="button"
-              onClick={() => navigate("/figma")}
-              className={`px-3 py-1 rounded-full font-medium transition ${
-                isTabActive("/figma")
-                  ? "bg-[#B98C68] text-[#FFFCF8]"
-                  : "bg-white/10 hover:bg-white/20 text-[#F7F1EA]"
-              }`}
-            >
-              2. Bản Vẽ Figma &amp; 3D Depth
-            </button>
-            <button
-              id="tab-custom"
-              type="button"
-              onClick={() => navigate("/custom-design")}
-              className={`px-3 py-1 rounded-full font-medium transition ${
-                isTabActive("/custom-design")
-                  ? "bg-[#B98C68] text-[#FFFCF8]"
-                  : "bg-white/10 hover:bg-white/20 text-[#F7F1EA]"
-              }`}
-            >
-              3. Đặt Thiết Kế Riêng
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/catalog")}
-              className={`px-3 py-1 rounded-full font-medium transition ${
-                isTabActive("/catalog") || isTabActive("/collections")
-                  ? "bg-[#B98C68] text-[#FFFCF8]"
-                  : "bg-white/10 hover:bg-white/20 text-[#F7F1EA]"
-              }`}
-            >
-              4. Danh Mục &amp; BST
-            </button>
-         
-            <span className="h-4 w-px bg-white/20 mx-1"></span>
+        {/* Thương hiệu */}
+        <button
+          id="nav-brand-home"
+          type="button"
+          onClick={() => scrollToSection("hero-section")}
+          className="shrink-0 text-left group"
+        >
+          <span className="block font-serif-editorial text-[22px] font-semibold uppercase tracking-[0.13em] text-[#342A2A] transition group-hover:text-[#B98C68] sm:text-[25px]">
+            {brandConfig.name}
+          </span>
+          <span className="mt-1 block text-[9px] uppercase tracking-[0.2em] text-[#342A2A]/55">
+            Nude Luxury · Cinematic Editorial
+          </span>
+        </button>
 
-            {/* Anime Background Effect Switcher */}
-            <label htmlFor="anime-mode-select" className="sr-only">
-              Hiệu ứng nền Anime
-            </label>
-            <select
-              id="anime-mode-select"
-              value={animeMode}
-              onChange={(e) =>
-                setAnimeMode(e.target.value as AnimeMotionMode)
-              }
-              className="bg-[#241C1C] text-[#F7F1EA] border border-[#B98C68]/50 rounded-full px-2.5 py-1 text-xs focus:outline-none"
-            >
-              <option value="sakura-gold">
-                Hiệu ứng Anime: Cánh Hoa Sakura &amp; Bụi Vàng
-              </option>
-              <option value="prism-silk">
-                Hiệu ứng Anime: Luồng Sáng Lụa &amp; Tinh Thể
-              </option>
-              <option value="minimal">
-                Tắt hạt chuyển động (Reduced Motion)
-              </option>
-            </select>
-
-          </div>
-        </div>
-      </div>
-
-      {/* MAIN NAVIGATION HEADER (GIỐNG HỆT BẢN DEMO) */}
-      <header className="sticky top-[41px] z-40 bg-[#F7F1EA]/85 backdrop-blur-md border-b border-[#342A2A]/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+        {/* Điều hướng chính — một hàng trên màn hình lớn */}
+        <nav
+          className="ml-auto hidden items-center gap-5 lg:flex xl:gap-7"
+          aria-label="Điều hướng chính"
+        >
           <button
-            id="nav-brand-home"
             type="button"
             onClick={() => scrollToSection("hero-section")}
-            className="text-left group focus:outline-none"
+            className={`${navClass} ${isActive("/") ? "text-[#342A2A]" : ""
+              }`}
           >
-            <div className="font-serif-editorial text-2xl sm:text-3xl font-semibold tracking-[0.12em] uppercase text-[#342A2A] group-hover:text-[#B98C68] transition">
-              {brandConfig.name}
-            </div>
-            <div className="text-[10px] tracking-[0.22em] uppercase text-[#342A2A]/65">
-              Nude Luxury &bull; Cinematic Editorial
-            </div>
+            Trang chủ
           </button>
 
-          <nav
-            className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#342A2A]/80"
-            aria-label="Điều hướng chính"
+          <button
+            type="button"
+            onClick={() => scrollToSection("featured-section")}
+            className={navClass}
           >
-            <button
-              type="button"
-              onClick={() => scrollToSection("hero-section")}
-              className="hover:text-[#342A2A] transition"
-            >
-              Trang chủ
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection("featured-section")}
-              className="hover:text-[#342A2A] transition"
-            >
-              Sản phẩm mới
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection("collection-section")}
-              className="hover:text-[#342A2A] transition"
-            >
-              Bộ sưu tập
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection("philosophy-section")}
-              className="hover:text-[#342A2A] transition"
-            >
-              Triết lý chế tác
-            </button>
-            <Link to="/catalog" className="hover:text-[#342A2A] transition">
-              Danh mục ({4})
-            </Link>
-            <button
-              type="button"
-              id="nav-custom-cta"
-              onClick={() => navigate("/custom-design")}
-              className="text-[#B98C68] font-semibold hover:text-[#342A2A] transition"
-            >
-              Đặt mẫu theo yêu cầu
-            </button>
-          </nav>
+            Sản phẩm
+          </button>
 
-          <div className="flex items-center gap-2.5">
-            {activeEmail ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/account"
-                  className="px-3.5 py-2 rounded-full border border-[#B98C68]/45 text-xs font-semibold uppercase tracking-wider text-[#342A2A] hover:bg-[#E8D4C9]/60 transition"
+          <Link
+            to="/collections"
+            className={`${navClass} ${isActive("/collections") ? "text-[#342A2A]" : ""
+              }`}
+          >
+            Bộ sưu tập
+          </Link>
+
+          <Link
+            to="/catalog"
+            className={`${navClass} ${isActive("/catalog") ? "text-[#342A2A]" : ""
+              }`}
+          >
+            Danh mục
+          </Link>
+
+          <Link
+            id="nav-custom-cta"
+            to="/custom-design"
+            className="whitespace-nowrap rounded-lg border border-[#B98C68]/60 px-3 py-2 text-[13px] font-semibold text-[#70563F] transition hover:bg-[#E8D4C9]/60"
+          >
+            Đặt thiết kế riêng
+          </Link>
+        </nav>
+
+        {/* Tìm kiếm, hiệu ứng, tài khoản và giỏ hàng */}
+        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+          <button
+            type="button"
+            aria-label="Tìm kiếm"
+            onClick={toggleSearch}
+            className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#342A2A]/15 text-lg transition hover:bg-[#E8D4C9]/60 sm:inline-flex"
+          >
+            ⌕
+          </button>
+
+          {/* Bộ chọn hiệu ứng được thu gọn để không chiếm chỗ ở thanh chính */}
+          <div ref={displayRef} className="relative hidden sm:block">
+            <button
+              type="button"
+              aria-label="Tùy chọn hiển thị"
+              aria-expanded={displayOpen}
+              onClick={() => setDisplayOpen((open) => !open)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#342A2A]/15 text-lg transition hover:bg-[#E8D4C9]/60"
+            >
+              ✧
+            </button>
+
+            {displayOpen && (
+              <div className="absolute right-0 top-[calc(100%+10px)] w-72 rounded-xl border border-[#342A2A]/10 bg-[#FFFCF8] p-4 shadow-xl">
+                <label
+                  htmlFor="anime-mode-select"
+                  className="mb-2 block text-sm font-semibold text-[#342A2A]"
                 >
-                  {activeEmail.split("@")[0]}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  className="px-3 py-2 rounded-full border border-[#342A2A]/20 text-[11px] font-semibold uppercase tracking-wider text-[#342A2A]/75 hover:bg-[#E8D4C9]/50 transition"
+                  Hiệu ứng nền
+                </label>
+                <select
+                  id="anime-mode-select"
+                  value={animeMode}
+                  onChange={(event) =>
+                    setAnimeMode(event.target.value as AnimeMotionMode)
+                  }
+                  className="w-full rounded-lg border border-[#B98C68]/40 bg-[#F7F1EA] px-3 py-2 text-sm"
                 >
-                  Thoát
-                </button>
+                  <option value="sakura-gold">
+                    Cánh hoa Sakura &amp; bụi vàng
+                  </option>
+                  <option value="prism-silk">
+                    Luồng sáng lụa &amp; tinh thể
+                  </option>
+                  <option value="minimal">
+                    Tắt chuyển động
+                  </option>
+                </select>
               </div>
-            ) : (
+            )}
+          </div>
+
+          {/* Tài khoản */}
+          {activeEmail ? (
+            <div ref={accountRef} className="relative">
               <button
+                type="button"
+                aria-label="Mở menu tài khoản"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((open) => !open)}
+                className="flex h-10 max-w-[145px] items-center gap-2 rounded-full border border-[#B98C68]/45 px-2 py-1 transition hover:bg-[#E8D4C9]/60"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B98C68] text-xs font-semibold text-white">
+                  {accountInitial}
+                </span>
+                <span
+                  title={activeEmail}
+                  className="hidden max-w-[76px] truncate text-xs font-semibold text-[#342A2A] sm:block"
+                >
+                  {accountName}
+                </span>
+                <span className="text-xs text-[#342A2A]/60">⌄</span>
+              </button>
+
+              {accountOpen && (
+                <div className="absolute right-0 top-[calc(100%+10px)] w-64 overflow-hidden rounded-xl border border-[#342A2A]/10 bg-[#FFFCF8] shadow-xl">
+                  <div className="border-b border-[#342A2A]/10 px-4 py-3">
+                    <p className="truncate text-sm font-semibold text-[#342A2A]">
+                      {accountName}
+                    </p>
+                    <p className="break-all text-xs text-[#342A2A]/60">
+                      {activeEmail}
+                    </p>
+                  </div>
+
+                  <Link
+                    to="/account"
+                    onClick={() => setAccountOpen(false)}
+                    className="block px-4 py-3 text-sm hover:bg-[#E8D4C9]/50"
+                  >
+                    Tài khoản của tôi
+                  </Link>
+
+                  <Link
+                    to="/account/orders"
+                    onClick={() => setAccountOpen(false)}
+                    className="block px-4 py-3 text-sm hover:bg-[#E8D4C9]/50"
+                  >
+                    Đơn hàng
+                  </Link>
+
+                  {user?.role === "ADMIN" && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setAccountOpen(false)}
+                      className="block px-4 py-3 text-sm hover:bg-[#E8D4C9]/50"
+                    >
+                      Quản trị
+                    </Link>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="w-full border-t border-[#342A2A]/10 px-4 py-3 text-left text-sm hover:bg-[#E8D4C9]/50"
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
               id="btn-open-auth"
               type="button"
-              onClick={() => navigate("/login")} // Thay thế openAuthModal bằng navigate("/login")
-              className="px-4 py-2 rounded-full border border-[#B98C68]/45 text-xs font-semibold uppercase tracking-wider text-[#342A2A] hover:bg-[#E8D4C9]/60 transition"
+              onClick={() => navigate("/login")}
+              className="hidden rounded-full border border-[#B98C68]/45 px-3.5 py-2 text-xs font-semibold text-[#342A2A] transition hover:bg-[#E8D4C9]/60 sm:inline-flex"
             >
-              <span id="auth-user-label">Đăng nhập</span>
+              Đăng nhập
             </button>
           )}
 
-            <button
-              id="btn-open-cart"
-              type="button"
-              onClick={openCart}
-              className="px-4 py-2 rounded-full bg-[#342A2A] text-[#FFFCF8] text-xs font-semibold uppercase tracking-wider hover:bg-[#B98C68] transition flex items-center gap-2"
+          {/* Giỏ hàng */}
+          <button
+            id="btn-open-cart"
+            type="button"
+            onClick={openCart}
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#342A2A] px-3.5 py-2.5 text-xs font-semibold text-[#FFFCF8] transition hover:bg-[#B98C68]"
+          >
+            <span className="hidden sm:inline">Giỏ hàng</span>
+            <span className="sm:hidden">Giỏ</span>
+            <span
+              id="cart-count-badge"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#E8B7B1] text-[11px] font-bold text-[#342A2A]"
             >
-              <span>Giỏ hàng</span>
-              <span
-                id="cart-count-badge"
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E8B7B1] text-[#342A2A] text-[11px] font-bold"
-              >
-                {cartTotalQuantity}
-              </span>
-            </button>
-          </div>
+              {cartTotalQuantity}
+            </span>
+          </button>
         </div>
-      </header>
-    </>
+      </div>
+
+      {/* Search overlay */}
+      {searchOpen && (
+        <div className="absolute inset-x-0 top-full z-40 border-b border-[#342A2A]/10 bg-[#F7F1EA]/98 backdrop-blur-md shadow-lg">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6"
+          >
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm theo tên, kỹ thuật, bộ sưu tập..."
+              className="flex-1 rounded-xl border border-[#342A2A]/15 bg-[#FFFCF8] px-4 py-2.5 text-sm text-[#342A2A] placeholder-[#342A2A]/40 focus:border-[#B98C68] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-full bg-[#342A2A] px-5 py-2.5 text-xs font-semibold text-[#FFFCF8] transition hover:bg-[#B98C68]"
+            >
+              Tìm kiếm
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
+              className="shrink-0 rounded-full border border-[#342A2A]/15 px-3 py-2.5 text-xs text-[#342A2A]/70 transition hover:bg-[#E8D4C9]/60"
+            >
+              Đóng
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Menu trên điện thoại */}
+      {mobileOpen && (
+        <nav
+          className="border-t border-[#342A2A]/10 bg-[#F7F1EA] px-4 py-3 lg:hidden"
+          aria-label="Điều hướng điện thoại"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => scrollToSection("hero-section")}
+              className="rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#E8D4C9]/60"
+            >
+              Trang chủ
+            </button>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection("featured-section")}
+              className="rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#E8D4C9]/60"
+            >
+              Sản phẩm
+            </button>
+
+            <Link
+              to="/collections"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm hover:bg-[#E8D4C9]/60"
+            >
+              Bộ sưu tập
+            </Link>
+
+            <Link
+              to="/catalog"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm hover:bg-[#E8D4C9]/60"
+            >
+              Danh mục
+            </Link>
+
+            <Link
+              to="/custom-design"
+              onClick={() => setMobileOpen(false)}
+              className="col-span-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-[#B98C68] hover:bg-[#E8D4C9]/60"
+            >
+              Đặt thiết kế riêng
+            </Link>
+
+            {!activeEmail && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  navigate("/login");
+                }}
+                className="col-span-2 rounded-lg border border-[#B98C68]/45 px-3 py-2.5 text-left text-sm"
+              >
+                Đăng nhập
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
+    </header>
   );
 };

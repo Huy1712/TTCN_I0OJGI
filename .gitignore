@@ -15,4 +15,8 @@ client/build
 
 # Bỏ qua log và cache
 *.log
+dist/
+sever/uploads/
 .DS_Store
+
+*.zip

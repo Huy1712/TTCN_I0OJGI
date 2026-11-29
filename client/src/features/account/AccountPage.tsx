@@ -1,24 +1,49 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useStudio } from "../../app/StudioContext";
+import { apiClient } from "../../lib/apiClient";
 import { formatVnd } from "../../config/brand";
-import { useAuth } from "../auth/AuthProvider";
+import { orderApi } from "../cart/orderApi";
+import { useCustomDesign } from "../custom-design/useCustomDesign";
 import { AccountSettings } from "./AccountSettings";
 
-export const AccountPage: React.FC = () => {
-  const { user } = useAuth();
-  const {
-    demoUserEmail,
-    orders,
-    customRequests,
-    acceptCustomRequestQuote,
-  } = useStudio();
+type AccountOrder = { id: number; orderCode: string; status: string; totalAmount: string; createdAt: string;
+  customOrder: { title: string } | null; payments: { status: string; method: string }[];
+  orderItems: { productName: string; shape: string; length: string; quantity: number; price: string }[] };
 
-  const activeEmail = user?.email || demoUserEmail || "minhanh@nail-atelier.vn";
-  const activeName = user?.fullName || "Nguyễn Minh Anh";
+export const AccountPage: React.FC = () => {
+  const { user, customRequests, respond, designError } = useCustomDesign();
+  const [history, setHistory] = useState<AccountOrder[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const { data } = await apiClient.get<AccountOrder[]>("/orders", { signal });
+    if (!signal?.aborted) setHistory(data);
+  }, []);
+  useEffect(() => {
+    const c = new AbortController();
+    setHistory([]); setError("");
+    if (user) void load(c.signal).catch(e => { if (!c.signal.aborted) setError(e.message); });
+    return () => c.abort();
+  }, [user?.id, load]);
+  const action = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setError("");
+    try { await fn(); await load(); }
+    catch (err) { setError(err instanceof Error ? err.message : "Không thực hiện được yêu cầu."); }
+    finally { setBusy(false); }
+  };
+  const orders = history.map(o => ({
+    id: o.id, orderNumber: o.orderCode, totalAmount: Number(o.totalAmount), orderStatus: o.status,
+    createdAt: new Date(o.createdAt).toLocaleDateString("vi-VN"), title: o.customOrder?.title,
+    paymentStatus: o.payments[0]?.status, paymentMethod: o.payments[0]?.method,
+    items: o.orderItems.map(i => ({ name: i.productName, variant: `${i.shape} / ${i.length}`, quantity: i.quantity, unitPrice: Number(i.price) })),
+  }));
+
+  const activeEmail = user?.email || "—";
+  const activeName = user?.fullName || "bạn";
 
   return (
     <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+      {(error || designError) && <p role="alert">{error || designError}</p>}
       {/* Header Hồ sơ khách hàng */}
       <div className="bg-[#FFFCF8] rounded-3xl p-6 sm:p-10 border border-[#342A2A]/10 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
@@ -103,6 +128,7 @@ export const AccountPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
+                  {ord.title && <p>Thiết kế riêng: {ord.title}</p>}
                   {ord.items.map((item, idx) => (
                     <div
                       key={`${ord.id}-${idx}`}
@@ -118,6 +144,21 @@ export const AccountPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
+                {ord.paymentMethod === "MOMO" && ord.paymentStatus === "PENDING" && ord.orderStatus === "PENDING" &&
+                  <button type="button" disabled={busy} className="border rounded px-2 py-1"
+                    onClick={() => void action(() => orderApi.openMomo(ord.id))}>Mở MoMo Sandbox</button>}
+                {ord.paymentMethod === "BANK_TRANSFER" && ord.orderStatus === "PENDING" &&
+                  ["PENDING", "FAILED", "AWAITING_VERIFICATION"].includes(ord.paymentStatus ?? "") && (
+                  <form className="space-y-2 text-xs" onSubmit={e => {
+                    e.preventDefault(); const fields = new FormData(e.currentTarget); const file = fields.get("receipt");
+                    if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024) { setError("Chọn ảnh tối đa 5 MB."); return; }
+                    void action(() => orderApi.uploadReceipt(ord.id, file, String(fields.get("reference"))));
+                  }}>
+                    <label className="block">Mã tham chiếu <input className="border" name="reference" maxLength={100} required /></label>
+                    <label className="block">Ảnh biên lai <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+                    <button className="border rounded px-2 py-1" disabled={busy}>Gửi biên lai</button>
+                  </form>
+                )}
 
                 <div className="pt-2 border-t border-[#342A2A]/10 flex items-center justify-between text-xs">
                   <span className="text-[#342A2A]/70">
@@ -176,15 +217,17 @@ export const AccountPage: React.FC = () => {
                     <span className="text-sm font-bold text-[#B98C68]">
                       Báo giá: {formatVnd(req.quotedPrice)}
                     </span>
-                    {req.status === "QUOTED" ? (
+                    {req.status === "QUOTED" ? (<>
                       <button
                         type="button"
-                        onClick={() => acceptCustomRequestQuote(req.id)}
+                        disabled={busy}
+                        onClick={() => void action(() => respond(req.id, true))}
                         className="px-4 py-1.5 rounded-full bg-[#3E6B52] text-[#FFFCF8] text-xs font-semibold uppercase tracking-wider"
                       >
                         Chấp Nhận Báo Giá
                       </button>
-                    ) : null}
+                      <button type="button" disabled={busy} onClick={() => void action(() => respond(req.id, false))}>Từ chối</button>
+                    </>) : null}
                   </div>
                 ) : null}
               </div>

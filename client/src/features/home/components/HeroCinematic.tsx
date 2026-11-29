@@ -1,10 +1,15 @@
 import React, { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStudio } from "../../../app/StudioContext";
+import { formatVnd } from "../../../config/brand";
 
 export const HeroCinematic: React.FC = () => {
   const navigate = useNavigate();
-  const { animeMode } = useStudio();
+  const { animeMode, products } = useStudio();
+  const heroProduct = products.find(p => p.slug === "l-aurore-de-perle" && p.featured)
+    ?? products.find(p => p.featured) ?? products[0];
+  const secondProduct = products.find(p => p.slug === "veine-d-or-rose" && p.id !== heroProduct?.id)
+    ?? products.find(p => p.id !== heroProduct?.id);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const card3dRef = useRef<HTMLDivElement | null>(null);
   const bgLayerRef = useRef<HTMLImageElement | null>(null);
@@ -271,8 +276,8 @@ export const HeroCinematic: React.FC = () => {
               {/* Main Hero Editorial Image Card */}
               <div className="depth-layer-mid relative rounded-[28px] overflow-hidden border border-[#FFFCF8]/25 shadow-2xl bg-[#342A2A]">
                 <img
-                  src="/images/hero-hand-petals.jpg"
-                  alt="Bộ Nails Champagne Silk & Giọt Sương Ngọc Trai 3D"
+                  src={heroProduct?.primaryImage || "/images/hero-hand-petals.jpg"}
+                  alt={heroProduct?.name || "Nail Atelier"}
                   className="w-full aspect-[16/10] object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#342A2A]/80 via-transparent to-transparent"></div>
@@ -283,31 +288,32 @@ export const HeroCinematic: React.FC = () => {
                       Tác phẩm chủ đạo mùa thu
                     </span>
                     <p className="font-serif-editorial text-2xl font-medium">
-                      L’Aurore de Perle — Nude Champagne Glaze
+                      {heroProduct?.name || "Bộ móng nghệ thuật"}
+                      {heroProduct?.slug === "l-aurore-de-perle" && " — Nude Champagne Glaze"}
                     </p>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#FFFCF8]/20 backdrop-blur-md text-xs font-semibold">
-                    890.000&nbsp;₫
-                  </span>
+                  {heroProduct && <span className="px-3 py-1 rounded-full bg-[#FFFCF8]/20 backdrop-blur-md text-xs font-semibold">
+                    {formatVnd(heroProduct.price)}
+                  </span>}
                 </div>
               </div>
 
               {/* Floating Foreground Layer 1 (Top Left Glass Card) */}
-              <div className="depth-layer-front float-badge hidden sm:flex items-center gap-3 glass-pill px-4 py-3 rounded-2xl shadow-xl absolute -top-6 -left-6 text-[#342A2A]">
+              {secondProduct && <div className="depth-layer-front float-badge hidden sm:flex items-center gap-3 glass-pill px-4 py-3 rounded-2xl shadow-xl absolute -top-6 -left-6 text-[#342A2A]">
                 <img
-                  src="/images/product-rose-aura.jpg"
-                  alt="Chi tiết vân vàng hồng 24K"
+                  src={secondProduct.primaryImage}
+                  alt=""
                   className="w-12 h-12 rounded-xl object-cover border border-[#B98C68]/40"
                 />
                 <div className="text-xs">
                   <div className="font-bold text-[#342A2A]">
-                    Vân Vàng Hồng 24K
+                    {secondProduct.slug === "veine-d-or-rose" ? "Vân Vàng Hồng 24K" : secondProduct.name}
                   </div>
                   <div className="text-[#342A2A]/70">
-                    Khảm xà cừ &amp; hiệu ứng Aura
+                    {secondProduct.slug === "veine-d-or-rose" ? "Khảm xà cừ & hiệu ứng Aura" : formatVnd(secondProduct.price)}
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Floating Foreground Layer 2 (Bottom Right Interactive Tilt Hint) */}
               <div className="depth-layer-front float-badge-delayed hidden sm:flex items-center gap-2.5 glass-pill px-4 py-2.5 rounded-full shadow-xl absolute -bottom-5 -right-4 text-xs text-[#342A2A]">

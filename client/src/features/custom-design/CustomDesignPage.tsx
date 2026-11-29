@@ -1,15 +1,21 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useStudio } from "../../app/StudioContext";
+import { useCustomDesign } from "./useCustomDesign";
 import { formatVnd } from "../../config/brand";
 
 export const CustomDesignPage: React.FC = () => {
   const navigate = useNavigate();
-  const {
-    customRequests,
-    addCustomRequest,
-    acceptCustomRequestQuote,
-  } = useStudio();
+  const { user, customRequests, createDesign, respond, designError } = useCustomDesign();
+  const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const acceptCustomRequestQuote = async (id: number, accept = true) => {
+    setBusy(true);
+    try {
+      const order = await respond(id, accept);
+      if (order) navigate("/account");
+    } catch (err) { setFeedback(err instanceof Error ? err.message : "Không gửi được phản hồi."); }
+    finally { setBusy(false); }
+  };
 
   const [title, setTitle] = useState("");
   const [budget, setBudget] = useState(1200000);
@@ -18,30 +24,24 @@ export const CustomDesignPage: React.FC = () => {
   const [colorStyle, setColorStyle] = useState(
     "Hồng phấn Nude Luxury phối nhũ mắt mèo Champagne"
   );
-  const [referenceImage, setReferenceImage] = useState(
-    "/images/product-velvet-orchid.jpg"
-  );
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const record = addCustomRequest({
-      title: title || "Bộ Nails Thiết Kế Riêng",
-      budget,
-      nailShape: shape,
-      nailLength: length,
-      colorStyle,
-      referenceImage,
-      notes:
-        notes ||
-        "Chế tác thủ công theo tông màu Nude Luxury và đính ngọc trai tự nhiên.",
-    });
-    setFeedback(
-      `Đã ghi nhận yêu cầu "${record.title}" (${record.nailShape} • ${record.nailLength}). Nghệ nhân Nail Atelier sẽ phản hồi báo giá trong vòng 2 giờ làm việc.`
-    );
-    setTitle("");
-    setNotes("");
+    if (!user) { navigate("/login"); return; }
+    if (!files.length || files.length > 5 || files.some(file => file.size > 5 * 1024 * 1024)) {
+      setFeedback("Chọn 1–5 ảnh tham khảo, tối đa 5 MB mỗi ảnh."); return;
+    }
+    const form = e.currentTarget;
+    setBusy(true);
+    try {
+      await createDesign({ title, budgetMax: budget, nailShape: shape.toUpperCase().replace(" ", "_"),
+        nailLength: length === "Long Editorial" ? "LONG" : length.toUpperCase(), colorPattern: colorStyle, customNotes: notes }, files);
+      setFeedback("Đã gửi yêu cầu. Báo giá sẽ hiển thị trong danh sách bên dưới.");
+      form.reset(); setFiles([]); setTitle(""); setNotes("");
+    } catch (err) { setFeedback(err instanceof Error ? err.message : "Không gửi được yêu cầu."); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -177,27 +177,17 @@ export const CustomDesignPage: React.FC = () => {
                 htmlFor="cd-ref"
                 className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
               >
-                Mẫu ảnh tham khảo (Atelier Moodboard)
+                Ảnh tham khảo (1–5 ảnh, tối đa 5 MB/ảnh)
               </label>
-              <select
+              <input
                 id="cd-ref"
-                value={referenceImage}
-                onChange={(e) => setReferenceImage(e.target.value)}
+                type="file"
+                required
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                onChange={e => setFiles(Array.from(e.target.files ?? []))}
                 className="w-full px-4 py-2.5 rounded-xl bg-[#F7F1EA] border border-[#342A2A]/15 text-sm focus:outline-none focus:border-[#B98C68]"
-              >
-                <option value="/images/product-velvet-orchid.jpg">
-                  Moodboard 1: Hoa Lan 3D &amp; Nhũ Sâm Panh
-                </option>
-                <option value="/images/hero-hand-petals.jpg">
-                  Moodboard 2: L’Aurore de Perle &amp; Giọt Sương
-                </option>
-                <option value="/images/product-rose-aura.jpg">
-                  Moodboard 3: Vân Vàng Hồng 24K Kintsugi
-                </option>
-                <option value="/images/product-porcelain-bow.jpg">
-                  Moodboard 4: Sứ Hồng Balletcore &amp; Nơ Pha Lê
-                </option>
-              </select>
+              />
             </div>
           </div>
 
@@ -231,6 +221,7 @@ export const CustomDesignPage: React.FC = () => {
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="submit"
+              disabled={busy}
               className="px-7 py-3 rounded-full bg-[#342A2A] text-[#FFFCF8] text-xs font-semibold uppercase tracking-widest hover:bg-[#B98C68] transition"
             >
               Gửi Yêu Cầu Báo Giá Thiết Kế
@@ -253,6 +244,7 @@ export const CustomDesignPage: React.FC = () => {
         </div>
 
         <div className="space-y-4">
+          {designError && <p role="alert">{designError}</p>}
           {customRequests.map((req) => (
             <div
               key={req.id}
@@ -305,15 +297,17 @@ export const CustomDesignPage: React.FC = () => {
                   </div>
                 ) : null}
 
-                {req.status === "QUOTED" ? (
+                {req.status === "QUOTED" ? (<>
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() => acceptCustomRequestQuote(req.id)}
                     className="px-4 py-2 rounded-full bg-[#3E6B52] text-[#FFFCF8] text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition"
                   >
                     Chấp Nhận Báo Giá
                   </button>
-                ) : null}
+                  <button type="button" disabled={busy} onClick={() => void acceptCustomRequestQuote(req.id, false)}>Từ chối báo giá</button>
+                </>) : null}
               </div>
             </div>
           ))}

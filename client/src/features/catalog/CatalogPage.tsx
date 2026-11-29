@@ -1,11 +1,21 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useStudio } from "../../app/StudioContext";
 import { formatVnd } from "../../config/brand";
 import { ProductCategoryFilter } from "../home/homeFixtures";
 
 export const CatalogPage: React.FC = () => {
   const { products, openStoryModal } = useStudio();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [urlParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(urlParams.get("q") || "");
+
+  // Sync khi URL query param thay đổi (ví dụ từ Header search)
+  useEffect(() => {
+    const q = urlParams.get("q");
+    if (q !== null) {
+      setSearchQuery(q);
+    }
+  }, [urlParams]);
   const [category, setCategory] = useState<ProductCategoryFilter>("ALL");
   const [selectedShape, setSelectedShape] = useState<string>("ALL");
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
@@ -36,7 +46,7 @@ export const CatalogPage: React.FC = () => {
       .sort((a, b) => {
         if (sortBy === "price-asc") return a.price - b.price;
         if (sortBy === "price-desc") return b.price - a.price;
-        return 0;
+        return Number(b.featured) - Number(a.featured);
       });
   }, [products, category, selectedShape, searchQuery, sortBy]);
 
@@ -88,10 +98,8 @@ export const CatalogPage: React.FC = () => {
             className="px-4 py-2.5 rounded-xl bg-[#F7F1EA] border border-[#342A2A]/15 text-xs sm:text-sm focus:outline-none"
           >
             <option value="ALL">Mọi dáng móng (Shape)</option>
-            <option value="Almond">Almond (Hạnh nhân)</option>
-            <option value="Coffin">Coffin (Đầu vuông thon)</option>
-            <option value="Oval">Oval (Tròn tự nhiên)</option>
-            <option value="Stiletto">Stiletto (Nhọn)</option>
+            {[...new Set(products.flatMap(p => p.shapeOptions))].sort().map(shape =>
+              <option key={shape} value={shape}>{shape.replace(/_/g, " ")}</option>)}
           </select>
 
           <select

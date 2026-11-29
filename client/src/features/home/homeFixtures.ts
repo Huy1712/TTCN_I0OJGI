@@ -13,6 +13,7 @@ export interface HomeProductPreview {
   technique: string;
   occasion: string;
   price: number;
+  stock?: number;
   salePrice?: number | null;
   isNew: boolean;
   featured: boolean;

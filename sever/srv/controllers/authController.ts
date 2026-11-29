@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../config/db';
 import * as argon2 from 'argon2';
 
-const prisma = new PrismaClient();
 
 // 1. Đăng ký tài khoản
 export const register = async (req: Request, res: Response): Promise<void> => {
@@ -83,7 +82,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const { email, password } = req.body;
     const user = await prisma.user.findUnique({ where: { email } });
 
-    if (!user || !(await argon2.verify(user.passwordHash, password))) {
+    if (!user?.isActive || !(await argon2.verify(user.passwordHash, password))) {
       res.status(401).json({
         success: false,
         message: 'Email hoặc mật khẩu không chính xác.',
@@ -130,7 +129,7 @@ export const getCurrentUser = async (req: Request, res: Response): Promise<void>
     }
 
     const user = await prisma.user.findUnique({ where: { id: Number(userId) } });
-    if (!user) {
+    if (!user?.isActive) {
       res.status(404).json({ success: false, message: 'User not found', data: null, error: 'USER_NOT_FOUND' });
       return;
     }
