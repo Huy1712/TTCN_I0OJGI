@@ -31,13 +31,15 @@ export async function loadCatalog(signal: AbortSignal) {
     const collection = p.collections.find(c => c.collection.isActive)?.collection;
     const isNew = Date.now() - Date.parse(p.releasedAt) < 30 * 86400000;
     const category = design?.category ?? (/bridal|cưới/i.test(`${p.name} ${collection?.name ?? ""}`) ? "BRIDAL" : isNew ? "NEW" : "EDITORIAL");
-    return { id: String(p.id), slug: p.slug, name: p.name, price: Number(p.price), stock: p.stock,
+    return {
+      id: String(p.id), slug: p.slug, name: p.name, price: Number(p.price), stock: p.stock,
       shortDescription: p.description ?? "", subtitle: p.description || design?.subtitle || "", category,
       badge: p.stock === 0 ? "Hết hàng" : design?.badge ?? (isNew ? "Mới ra mắt" : ""),
       storyTitle: design?.storyTitle ?? p.name, story: p.story ?? p.description ?? "",
-      technique: p.craftTechnique ?? "", occasion: "", isNew, featured: p.isFeatured,
+      technique: p.craftTechnique ?? "", occasion: design?.occasion ?? "", isNew, featured: p.isFeatured,
       collectionName: collection?.name ?? "", collectionSlug: collection?.slug ?? "", image, primaryImage: image,
-      shapeOptions: p.shapeOptions, lengthOptions: p.lengthOptions, colorPalette: p.colorPalette };
+      shapeOptions: p.shapeOptions, lengthOptions: p.lengthOptions, colorPalette: p.colorPalette
+    };
   });
   return {
     products: productPreviews,

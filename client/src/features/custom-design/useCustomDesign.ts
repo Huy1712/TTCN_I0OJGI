@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthProvider";
 
 type Design = { id: number; title: string; status: string; nailShape: string; nailLength: string; budgetMax: string;
   customNotes: string; quotedPrice: string | null; quoteNote: string | null; rejectionReason: string | null;
+  messages: { id: number; body: string; sender: { role: string } }[];
   createdAt: string; images: { id: number }[] };
 
 const root = "/custom-design-requests";
@@ -27,6 +28,7 @@ export const useCustomDesign = () => {
   return {
     user, designError,
     customRequests: designs.map(d => ({
+      messages: d.messages ?? [], images: d.images,
       id: d.id, title: d.title, status: d.status, nailShape: d.nailShape, nailLength: d.nailLength,
       budget: Number(d.budgetMax), notes: d.customNotes, quotedPrice: Number(d.quotedPrice) || null,
       adminResponse: d.rejectionReason || d.quoteNote, submittedAt: new Date(d.createdAt).toLocaleDateString("vi-VN"),
@@ -38,6 +40,14 @@ export const useCustomDesign = () => {
       images.forEach(image => data.append("images", image));
       await apiClient.post(root, data, guard);
       await load();
+    },
+    async supplement(id: number, message: string, images: File[]) {
+      const form = new FormData();
+      form.append("message", message);
+      images.forEach(file => form.append("images", file));
+      await apiClient.post(root + "/" + id + "/supplement", form, guard);
+      try { await load(); }
+      catch { throw new Error("Đã nhận bổ sung. Tải lại trang để cập nhật, đừng gửi lần nữa."); }
     },
     async respond(id: number, accept: boolean) {
       const result = await apiClient.patch<{ orderCode: string } | null>(`${root}/${id}/respond`, { accept }, guard);

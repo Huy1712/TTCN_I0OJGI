@@ -46,6 +46,11 @@ export const orderApi = {
   async momoEnabled(signal?: AbortSignal) {
     return (await apiClient.get<{ enabled: boolean }>("/payments/momo/configuration", { signal })).data.enabled;
   },
+  async checkMomo(orderId: number) {
+    const { data } = await apiClient.post<{ message: string }>("/payments/momo/query",
+      { orderId }, { headers: { "X-Atelier-Upload": "1" } });
+    return data.message;
+  },
   async openMomo(orderId: number) {
     const { data } = await apiClient.post<{ payUrl: string }>("/payments/momo/create", { orderId }, { headers: { "X-Atelier-Upload": "1" } });
     window.location.assign(data.payUrl);

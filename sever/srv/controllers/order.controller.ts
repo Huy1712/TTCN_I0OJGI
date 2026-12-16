@@ -497,7 +497,7 @@ export const createOrder = async (
     }
     const transferReference =
       paymentMethod === PaymentMethod.BANK_TRANSFER &&
-      typeof body.transferReference === 'string'
+        typeof body.transferReference === 'string'
         ? body.transferReference.trim().slice(0, 100)
         : null;
     const requestHash = getRequestHash({
@@ -676,6 +676,31 @@ export const createOrder = async (
                 userId,
                 orderId: order.id,
                 discountAmount: quote.discountAmount,
+              },
+            });
+          }
+          for (const line of quote.items) {
+            const variant = {
+              cart: { userId },
+              productId: line.productId,
+              shape: line.shape,
+              length: line.length,
+            };
+
+            await transaction.cartItem.deleteMany({
+              where: {
+                ...variant,
+                quantity: { lte: line.quantity },
+              },
+            });
+
+            await transaction.cartItem.updateMany({
+              where: {
+                ...variant,
+                quantity: { gt: line.quantity },
+              },
+              data: {
+                quantity: { decrement: line.quantity },
               },
             });
           }

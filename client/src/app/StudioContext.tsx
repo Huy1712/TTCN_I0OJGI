@@ -15,7 +15,7 @@ import {
   HomeProductPreview,
 } from "../features/home/homeFixtures";
 import { catalogChanged, loadCatalog } from "../features/catalog/catalogApi";
-
+import { usePersistentCart } from "../features/cart/usePersistentCart";
 export type AnimeMotionMode = "sakura-gold" | "prism-silk" | "minimal";
 
 export interface CartItemEntry {
@@ -38,12 +38,12 @@ export interface CustomDesignRecord {
   notes: string;
   referenceImage: string;
   status:
-    | "SUBMITTED"
-    | "UNDER_REVIEW"
-    | "QUOTED"
-    | "ACCEPTED"
-    | "IN_PRODUCTION"
-    | "COMPLETED";
+  | "SUBMITTED"
+  | "UNDER_REVIEW"
+  | "QUOTED"
+  | "ACCEPTED"
+  | "IN_PRODUCTION"
+  | "COMPLETED";
   quotedPrice?: number | null;
   adminResponse?: string | null;
   submittedAt: string;
@@ -82,6 +82,7 @@ interface StudioContextValue {
   figmaGuidesActive: boolean;
   toggleFigmaGuides: () => void;
   cart: CartItemEntry[];
+  cartBusy: boolean;
   cartTotalQuantity: number;
   cartSubtotal: number;
   addToCart: (
@@ -200,12 +201,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
         if (current.signal.aborted) return;
         setProducts(data.products);
         setCollections(data.collections);
-        setCart(items => items.flatMap(item => {
-          const product = data.products.find(p => p.id === item.product.id);
-          return product && product.stock && product.shapeOptions.includes(item.selectedShape) &&
-            product.lengthOptions.includes(item.selectedLength)
-            ? [{ ...item, product, quantity: Math.min(item.quantity, product.stock) }] : [];
-        }));
+
       }).catch(error => { if (!current.signal.aborted) console.error("Không tải được danh mục.", error); });
     };
     refresh();
@@ -225,7 +221,6 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
   const [figmaGuidesActive, setFigmaGuidesActive] = useState<boolean>(false);
 
   // Giỏ hàng khởi tạo sẵn 2 sản phẩm giống hệt bản demo
-  const [cart, setCart] = useState<CartItemEntry[]>([]);
 
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [storyModalProduct, setStoryModalProduct] =
@@ -295,80 +290,14 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, [showToast]);
 
-  const addToCart = useCallback(
-    (
-      product: HomeProductPreview,
-      shape = product.shapeOptions[0] || "Almond",
-      length = product.lengthOptions[0] || "Medium",
-      quantity = 1
-    ) => {
-      if (
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
-        (product.stock !== undefined && quantity > product.stock) ||
-        !product.shapeOptions.includes(shape) ||
-        !product.lengthOptions.includes(length)
-      ) {
-        showToast("Vui lòng chọn cấu hình và số lượng hợp lệ.");
-        return;
-      }
-
-      setCart((prev) => {
-        const existingIndex = prev.findIndex(
-          (item) =>
-            item.product.id === product.id &&
-            item.selectedShape === shape &&
-            item.selectedLength === length
-        );
-        if (existingIndex >= 0) {
-          const updated = [...prev];
-          updated[existingIndex] = {
-            ...updated[existingIndex],
-            quantity: updated[existingIndex].quantity + quantity,
-          };
-          return updated;
-        }
-        return [
-          ...prev,
-          {
-            product,
-            quantity,
-            selectedShape: shape,
-            selectedLength: length,
-          },
-        ];
-      });
-      showToast(
-        `Đã thêm ${quantity} "${product.name}" vào giỏ hàng (${formatVnd(
-          product.price * quantity
-        )})`
-      );
-    },
-    [showToast]
-  );
-
-  const removeFromCart = useCallback((cartEntryKey: string) => {
-    setCart((prev) =>
-      prev.filter((item) => getCartEntryKey(item) !== cartEntryKey)
-    );
-  }, []);
-
-  const updateCartQuantity = useCallback((cartEntryKey: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((item) =>
-          getCartEntryKey(item) === cartEntryKey
-            ? { ...item, quantity: Math.max(0, item.quantity + delta) }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-  }, []);
-
-  const clearCart = useCallback(() => {
-    setCart([]);
-  }, []);
-
+  const {
+    cart,
+    cartBusy,
+    addToCart,
+    removeFromCart,
+    updateCartQuantity,
+    clearCart,
+  } = usePersistentCart(products, showToast);
   const cartTotalQuantity = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
     [cart]
@@ -440,11 +369,11 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
         prev.map((req) =>
           req.id === id
             ? {
-                ...req,
-                status: "QUOTED",
-                quotedPrice,
-                adminResponse,
-              }
+              ...req,
+              status: "QUOTED",
+              quotedPrice,
+              adminResponse,
+            }
             : req
         )
       );
@@ -513,13 +442,13 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
       };
 
       setOrders((prev) => [newOrder, ...prev]);
-      setCart([]);
+      clearCart();
       showToast(
         `Đặt hàng thành công! Mã đơn hàng của bạn là ${newOrder.orderNumber}`
       );
       return newOrder;
     },
-    [cart, cartSubtotal, orders.length, showToast]
+    [cart, cartSubtotal, orders.length, showToast, clearCart]
   );
 
   const verifyOrderPayment = useCallback(
@@ -528,10 +457,10 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
         prev.map((ord) =>
           ord.id === orderId
             ? {
-                ...ord,
-                paymentStatus: "PAID",
-                orderStatus: "CONFIRMED",
-              }
+              ...ord,
+              paymentStatus: "PAID",
+              orderStatus: "CONFIRMED",
+            }
             : ord
         )
       );
@@ -568,6 +497,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
       figmaGuidesActive,
       toggleFigmaGuides,
       cart,
+      cartBusy,
       cartTotalQuantity,
       cartSubtotal,
       addToCart,
@@ -602,6 +532,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
       figmaGuidesActive,
       toggleFigmaGuides,
       cart,
+      cartBusy,
       cartTotalQuantity,
       cartSubtotal,
       addToCart,
@@ -863,7 +794,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
         </div>
       ) : null}
 
-      
+
       {isAuthModalOpen ? (
         <div
           id="auth-modal"
@@ -938,7 +869,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
                 >
                   Điền TK Khách hàng
                 </button>
-              
+
               </div>
 
               <button

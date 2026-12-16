@@ -15,6 +15,7 @@ export const CheckoutPage: React.FC = () => {
   const {
     cart,
     cartSubtotal,
+    cartBusy,
     updateCartQuantity,
     removeFromCart,
     clearCart,
@@ -47,7 +48,7 @@ export const CheckoutPage: React.FC = () => {
   const [momoAvailable, setMomoAvailable] = useState(false);
   useEffect(() => {
     const c = new AbortController();
-    void orderApi.momoEnabled(c.signal).then(enabled => { if (!c.signal.aborted) setMomoAvailable(enabled); }).catch(() => {});
+    void orderApi.momoEnabled(c.signal).then(enabled => { if (!c.signal.aborted) setMomoAvailable(enabled); }).catch(() => { });
     return () => c.abort();
   }, []);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -251,6 +252,7 @@ export const CheckoutPage: React.FC = () => {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (cartBusy) return;
     if (cart.length === 0) {
       showToast("Giỏ hàng của bạn đang trống!");
       return;
@@ -623,6 +625,7 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="submit"
               disabled={
+                cartBusy ||
                 isSubmitting ||
                 quoteLoading ||
                 !user ||

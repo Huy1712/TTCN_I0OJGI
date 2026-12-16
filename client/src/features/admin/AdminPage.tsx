@@ -1,3 +1,4 @@
+import { orderApi } from "../cart/orderApi";
 import React, { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatVnd } from "../../config/brand";
@@ -15,6 +16,7 @@ const shapes = ["ALMOND", "COFFIN", "SQUARE", "STILETTO", "ROUND", "OVAL", "SHOR
 const lengths = ["SHORT", "MEDIUM", "LONG", "EXTRA_LONG"];
 const statuses: Record<string, string> = { ACTIVE: "Đang bán", DRAFT: "Nháp", HIDDEN: "Đã ẩn", ARCHIVED: "Lưu trữ",
   PENDING: "Đang chờ", CONFIRMED: "Đã xác nhận", PROCESSING: "Đang xử lý", SHIPPING: "Đang giao", COMPLETED: "Hoàn tất",
+  DELIVERY_FAILED: "Giao thất bại",
   PAID: "Đã thanh toán", FAILED: "Thất bại", AWAITING_VERIFICATION: "Chờ đối soát", CANCELLED: "Đã hủy",
   SUBMITTED: "Mới gửi", QUOTED: "Đã báo giá", NEED_INFO: "Cần bổ sung", REJECTED: "Từ chối",
   COD: "COD", BANK_TRANSFER: "Chuyển khoản", MOMO: "MoMo", SENT: "Đã gửi" };
@@ -32,6 +34,8 @@ type Row = {
   id: number; status: string; orderCode: string; user?: { fullName: string; email: string }; order?: { orderCode: string };
   payments?: { method: string; status: string }[]; totalAmount: string; amount: string; method: string;
   transferReference?: string; hasReceipt?: boolean; customerName: string; title: string; quotedPrice?: string;
+  customNotes?: string | null;
+  messages?: { id: number; body: string; sender: { role: string } }[];
   images?: { id: number }[];
   code: string; discountValue: string; discountType: string; usedCount: number; usageLimit: number;
   fullName: string; email: string; role: string; isActive: boolean; lockedReason: string;
@@ -44,6 +48,7 @@ export const AdminPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [products, setProducts] = useState<Product[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [orderId, setOrderId] = useState<number | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [form, setForm] = useState(empty);
@@ -89,6 +94,15 @@ export const AdminPage: React.FC = () => {
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Không lưu được dữ liệu."); }
     finally { setBusy(false); }
+  };
+  const checkMomo = async (row: Row) => {
+    setBusy(true); setError(""); setNotice("Đang kiểm tra MoMo…");
+    try {
+      setNotice(row.orderCode + " · " + await orderApi.checkMomo(row.id));
+      reload(n => n + 1);
+    } catch (err) {
+      setNotice(""); setError(err instanceof Error ? err.message : "Chưa kiểm tra được MoMo.");
+    } finally { setBusy(false); }
   };
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -175,16 +189,47 @@ export const AdminPage: React.FC = () => {
       ]))}
       <p>Sản phẩm đã có trong đơn hàng không thể xóa cứng. Hãy sửa trạng thái sang Lưu trữ.</p>
     </>}
+    {tab === "orders" && orderId !== null && (
+      <OrderDialog key={orderId} id={orderId} onClose={() => setOrderId(null)} />
+    )}
     {tab === "orders" && table(["Mã đơn", "Khách hàng", "Phương thức", "Thanh toán", "Trạng thái", "Tổng tiền", "Thao tác"], rows.map(r => {
       const p = r.payments?.[0];
-      return [r.orderCode, r.user?.fullName ?? r.user?.email, p && state(p.method), p && state(p.status), state(r.status), formatVnd(Number(r.totalAmount)),
-        <>{nextStatus[r.status] && p && (p.method === "COD" || p.status === "PAID") &&
-          <button disabled={busy} onClick={() => patch(`orders/${r.id}/status`, { status: nextStatus[r.status] })}>Chuyển sang {state(nextStatus[r.status])}</button>}{" "}
-          {p && p.status !== "PAID" && ["PENDING", "CONFIRMED", "PROCESSING"].includes(r.status) &&
-          <button disabled={busy} onClick={() => {
-            const reason = prompt("Lý do hủy đơn:");
-            if (reason?.trim()) void mutate(() => apiClient.patch(`/admin/orders/${r.id}/cancel`, { reason }, guard), "Đã hủy đơn và hoàn tồn kho.", true);
-          }}>Hủy đơn</button>}</>];
+      return [<>{r.orderCode}<br />
+        <button type="button" disabled={busy} onClick={() => setOrderId(r.id)}>
+          Xem chi tiết đơn
+        </button>
+      </>, r.user?.fullName ?? r.user?.email, p && state(p.method), p && state(p.status), state(r.status), formatVnd(Number(r.totalAmount)),
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 165 }}>
+          {p?.method === "MOMO" && r.status === "PENDING" && ["PENDING", "FAILED"].includes(p.status) &&
+            <button disabled={busy} onClick={() => void checkMomo(r)}>Kiểm tra MoMo</button>}
+          {p?.method === "COD" && r.status === "SHIPPING" ? <>
+            <button className="na-primary" disabled={busy} onClick={() => {
+              if (confirm("Đã giao hàng và thu đủ " + formatVnd(Number(r.totalAmount)) + " cho " + r.orderCode + "?"))
+                patch("orders/" + r.id + "/status", { status: "COMPLETED", codCollected: true });
+            }}>Đã giao và đã thu tiền</button>
+            <button disabled={busy} onClick={() => {
+              const reason = prompt("Lý do giao thất bại cho " + r.orderCode)?.trim();
+              if (reason) patch("orders/" + r.id + "/status", { status: "DELIVERY_FAILED", reason });
+              else if (reason === "") setError("Cần nhập lý do giao thất bại.");
+            }}>Giao thất bại</button>
+          </> : nextStatus[r.status] && p && (p.method === "COD" || p.status === "PAID") &&
+            <button disabled={busy} onClick={() => patch("orders/" + r.id + "/status", { status: nextStatus[r.status] })}>
+              Chuyển sang {state(nextStatus[r.status])}
+            </button>}
+          {p?.method === "COD" && r.status === "DELIVERY_FAILED" &&
+            <button disabled={busy} onClick={() => patch("orders/" + r.id + "/status", { status: "SHIPPING" })}>
+              Giao lại
+            </button>}
+          {p && p.status !== "PAID" && (["PENDING", "CONFIRMED", "PROCESSING"].includes(r.status) ||
+            (r.status === "DELIVERY_FAILED" && p.method === "COD")) &&
+            <button disabled={busy} onClick={() => {
+              const goodsReturned = r.status === "DELIVERY_FAILED";
+              if (goodsReturned && !confirm("Kho đã nhận lại đủ hàng có thể bán của " + r.orderCode + "?")) return;
+              const reason = prompt("Lý do hủy đơn " + r.orderCode)?.trim();
+              if (reason) void mutate(() => apiClient.patch("/admin/orders/" + r.id + "/cancel",
+                { reason, goodsReturned }, guard), "Đã hủy đơn và hoàn tồn kho.", true);
+            }}>{r.status === "DELIVERY_FAILED" ? "Đã nhận hàng về kho và hủy đơn" : "Hủy đơn"}</button>}
+        </div>];
     }))}
     {tab === "payments" && table(["Mã đơn", "Phương thức", "Số tiền", "Trạng thái", "Mã tham chiếu", "Đối soát"], rows.map(r => [
       r.order?.orderCode, state(r.method), formatVnd(Number(r.amount)), state(r.status), r.transferReference,
@@ -194,7 +239,15 @@ export const AdminPage: React.FC = () => {
         <button disabled={busy} onClick={() => patch(`payments/${r.id}/verify`, { approve: false })}>Từ chối</button></> : "—",
     ]))}
     {tab === "custom-design-requests" && table(["Khách hàng", "Ý tưởng", "Ảnh tham khảo", "Trạng thái", "Báo giá", "Thao tác"], rows.map(r => [
-      r.customerName, r.title, r.images?.map((i, index) => <a style={{ marginRight: 8 }} key={i.id} href={`/api/admin/custom-images/${i.id}`} target="_blank" rel="noreferrer">Ảnh {index + 1}</a>),
+      r.customerName,
+      <div style={{ minWidth: 220, maxWidth: 340, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+        <strong>#{r.id} · {r.title}</strong>
+        {r.customNotes && <p>{r.customNotes}</p>}
+        {r.messages?.map(m => <p key={m.id}>
+          <b>{m.sender.role === "ADMIN" ? "Atelier" : "Khách hàng"}</b> · {m.body}
+        </p>)}
+      </div>,
+      <div style={{ maxWidth: 160, whiteSpace: "normal" }}>{r.images?.map((i, index) => <a style={{ marginRight: 8 }} key={i.id} href={`/api/admin/custom-images/${i.id}`} target="_blank" rel="noreferrer">Ảnh {index + 1}</a>)}</div>,
       state(r.status), r.quotedPrice ? formatVnd(Number(r.quotedPrice)) : "—",
       ["SUBMITTED", "NEED_INFO"].includes(r.status) ? <>
         <button disabled={busy} onClick={() => { const price = prompt("Giá báo (VND):"); if (price) patch(`custom-design-requests/${r.id}`, { status: "QUOTED", quotedPrice: Number(price) }); }}>Báo giá</button>{" "}
@@ -239,3 +292,89 @@ export const AdminPage: React.FC = () => {
     ]))}
   </section>;
 };
+
+type OrderDetail = {
+  orderCode: string;
+  status: string;
+  totalAmount: string;
+  recipientName: string;
+  recipientPhone: string;
+  shippingAddress: string;
+  note: string | null;
+  orderItems: {
+    id: number;
+    productName: string;
+    shape: string;
+    length: string;
+    quantity: number;
+  }[];
+  customOrder: {
+    id: number;
+    title: string;
+    nailShape: string;
+    nailLength: string;
+    nailSize: string | null;
+  } | null;
+};
+
+function OrderDialog({ id, onClose }: { id: number; onClose: () => void }) {
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!dialog.current?.open) dialog.current?.showModal();
+
+    apiClient.get<OrderDetail>(`/admin/orders/${id}`, {
+      signal: controller.signal
+    }).then(({ data }) => {
+      if (!controller.signal.aborted) setOrder(data);
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setError("Không tải được chi tiết đơn. Hãy đóng và mở lại.");
+      }
+    });
+
+    return () => controller.abort();
+  }, [id]);
+
+  const custom = order?.customOrder;
+  const label = (value: string) => value.replace(/_/g, " ");
+
+  return (
+    <dialog ref={dialog} className="na-order-dialog"
+      aria-labelledby="na-order-title" onClose={onClose}>
+      <div className="na-order-heading">
+        <h2 id="na-order-title">Chi tiết đơn {order?.orderCode}</h2>
+        <button type="button" onClick={() => dialog.current?.close()}>Đóng</button>
+      </div>
+      {error && <p role="alert" className="na-error">{error}</p>}
+      {!order && !error && <p role="status">Đang tải chi tiết đơn…</p>}
+      {order && <>
+        <p>{state(order.status)} · Tổng tiền {formatVnd(Number(order.totalAmount))}</p>
+        <section className="na-card">
+          <h3>Thông tin giao hàng</h3>
+          <p><b>Người nhận</b> · {order.recipientName}</p>
+          <p><b>Điện thoại</b> · {order.recipientPhone}</p>
+          <p><b>Địa chỉ</b> · {order.shippingAddress}</p>
+          {order.note && <p><b>Ghi chú</b> · {order.note}</p>}
+        </section>
+        <h3>Sản phẩm trong đơn</h3>
+        {order.orderItems.map(item => (
+          <section className="na-card" key={item.id}>
+            <strong>{item.productName} × {item.quantity} bộ</strong>
+            <p>Dáng {label(item.shape)} · Độ dài {label(item.length)}</p>
+          </section>
+        ))}
+        {custom && <section className="na-card">
+          <strong>Thiết kế riêng #{custom.id} · {custom.title}</strong>
+          <p>Dáng {label(custom.nailShape)} · Độ dài {label(custom.nailLength)}</p>
+          {custom.nailSize && <p>Kích cỡ {custom.nailSize}</p>}
+        </section>}
+        {!custom && !order.orderItems.length &&
+          <p role="alert" className="na-error">Thiếu dữ liệu sản phẩm. Hãy kiểm tra trước khi giao.</p>}
+      </>}
+    </dialog>
+  );
+}
