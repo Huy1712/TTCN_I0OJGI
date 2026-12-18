@@ -15,6 +15,7 @@ import { HomePage } from "../features/home/HomePage";
 import { FoundationStatusPage } from "../pages/FoundationStatusPage";
 import { StudioProvider } from "./StudioContext";
 import { AdminPage } from "../features/admin/AdminPage";
+import { AppointmentsPage } from "../features/appointments/AppointmentsPage";
 
 export const AppRouter: React.FC = () => {
   return (
@@ -30,6 +31,7 @@ export const AppRouter: React.FC = () => {
 
               {/* 2. Đặt Thiết Kế Riêng (View 3 của Demo & Task 05) */}
               <Route path="/custom-design" element={<CustomDesignPage />} />
+              <Route path="/appointments" element={<AppointmentsPage />} />
 
               {/* 3. Danh Mục Sản Phẩm & Bộ Sưu Tập (Task 04) */}
               <Route path="/catalog" element={<CatalogPage />} />

@@ -45,10 +45,11 @@ export const CheckoutPage: React.FC = () => {
   const [createdOrderCode, setCreatedOrderCode] = useState("");
   const [receiptOrderId, setReceiptOrderId] = useState<number | null>(null);
   const [receiptSent, setReceiptSent] = useState(false);
-  const [momoAvailable, setMomoAvailable] = useState(false);
+  const [momoMode, setMomoMode] = useState<"demo"|"sandbox"|"off">("off");
+  const momoAvailable = momoMode!=="off";
   useEffect(() => {
     const c = new AbortController();
-    void orderApi.momoEnabled(c.signal).then(enabled => { if (!c.signal.aborted) setMomoAvailable(enabled); }).catch(() => { });
+    void orderApi.momoConfig(c.signal).then(v => { if(!c.signal.aborted) setMomoMode(v.enabled && (v.mode==="demo"||v.mode==="sandbox")?v.mode:"off"); }).catch(()=>{});
     return () => c.abort();
   }, []);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -273,6 +274,7 @@ export const CheckoutPage: React.FC = () => {
         idempotencyKey: idempotencyKeyRef.current,
         items: checkoutItems,
         paymentMethod,
+        ...(paymentMethod==="MOMO"?{momoMode}:{}),
         couponCode: appliedCouponCode || undefined,
         ...(selectedAddressId
           ? { addressId: Number(selectedAddressId) }
@@ -572,7 +574,7 @@ export const CheckoutPage: React.FC = () => {
                   }
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1EA] border border-[#342A2A]/15 text-sm"
                 >
-                  {momoAvailable && <option value="MOMO">MoMo Sandbox (thử nghiệm)</option>}
+                  {momoAvailable && <option value="MOMO">{momoMode==="demo"?"MoMo QR · Mô phỏng":"MoMo Sandbox · Thử nghiệm"}</option>}
                   <option value="BANK_TRANSFER">
                     Chuyển khoản Ngân hàng (Vietcombank — Đối soát mã GD)
                   </option>
@@ -582,6 +584,7 @@ export const CheckoutPage: React.FC = () => {
                 </select>
               </div>
 
+              {paymentMethod==="MOMO" && <p role="status" className="text-sm">{momoMode==="demo"?"Quét QR bằng Camera. Đơn thử sẽ trừ tồn kho và sử dụng mã giảm giá của cửa hàng. Không chuyển tiền thật.":"MoMo Sandbox. Hãy dùng ví thử nghiệm."}</p>}
               {paymentMethod === "BANK_TRANSFER" ? (
                 <div className="p-3.5 rounded-2xl bg-[#F7F1EA] border border-[#B98C68]/40 space-y-2">
                   <div className="font-bold text-[#342A2A]">

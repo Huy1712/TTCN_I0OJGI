@@ -4,7 +4,8 @@
   "description": "Backend for Nail Atelier management system",
   "main": "dist/sever/srv/server.js",
   "scripts": {
-    "dev": "tsx watch sever/srv/server.ts",
+    "dev": "tsx watch sever/srv/server.ts --share-qr",
+    "dev:local": "tsx watch sever/srv/server.ts",
     "build": "tsc",
     "db:seed:catalog": "tsx prisma/seed-catalog.ts",
     "start": "node dist/sever/srv/server.js"

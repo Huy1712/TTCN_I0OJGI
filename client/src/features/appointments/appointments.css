@@ -1,0 +1,30 @@
+.na-book{--wine:#8a334a;--dark:#372528;--line:#e8dcdc;background:#fffcfa;color:var(--dark);min-height:70vh}.na-book-hero{padding:42px max(5%,calc((100% - 1184px)/2));background:linear-gradient(90deg,#f9edeb 31%,#f9edeb91 49%,transparent 68%),url('/images/hero-hand-petals.jpg') right 55%/68% auto no-repeat #f9edeb}.na-book-hero h1{font:clamp(2rem,5vw,3.4rem) Georgia,serif;margin:.2rem 0}.na-book-wrap{width:min(1184px,90%);margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 355px;gap:36px;padding:36px 0}.na-book-services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.na-book-services button,.na-book-slots button{border:1px solid var(--line);border-radius:14px;background:white;padding:16px;text-align:left}.na-book-services button[aria-pressed=true],.na-book-slots button[aria-pressed=true]{border-color:var(--wine);background:#fff2f4}.na-book-services small{display:block;margin-top:6px;opacity:.65}.na-book-slot-heading{font-weight:600;margin-top:18px}.na-book-empty,.na-book-error{padding:12px;border-radius:10px;background:#fff2f4}.na-book-error button{text-decoration:underline;margin-left:6px}.na-book-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.na-book-slots button{text-align:center;padding:11px}.na-book-slots button:disabled{text-decoration:line-through;opacity:.45}.na-book-summary,aside{border:1px solid var(--line);border-radius:18px;background:#fff;padding:20px;margin-top:24px}.na-book-summary label{display:block;font-size:.85rem;margin:10px 0}.na-book-summary input,.na-book-summary textarea{display:block;width:100%;border:1px solid var(--line);border-radius:9px;padding:9px}.na-book-summary>button{width:100%;border:0;border-radius:999px;background:var(--dark);color:#fff;padding:12px;margin-top:10px}aside{height:max-content;position:sticky;top:24px}aside article{display:grid;gap:4px;border-top:1px solid var(--line);padding:12px 0;font-size:.85rem}aside article span{opacity:.7}@media(max-width:860px){.na-book-wrap{grid-template-columns:1fr}aside{position:static}.na-book-slots{grid-template-columns:repeat(3,1fr)}}@media(max-width:520px){.na-book-services{grid-template-columns:1fr}.na-book-slots{grid-template-columns:repeat(2,1fr)}}
+.na-book-main fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.na-book-main h2 { margin: 24px 0 12px; }
+.na-book-main h2:first-child { margin-top: 0; }
+.na-book-date, .na-book-source label { display: grid; gap: 6px; min-width: 0; }
+.na-book-source { display: grid; gap: 12px; margin-top: 16px; }
+.na-book-date input, .na-book-source select {
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: white;
+  color: var(--dark);
+  font: inherit;
+}
+.na-book-slot-heading small { font-weight: 400; }
+.na-book-main .na-book-slots button { min-height: 44px; color: var(--dark); font-variant-numeric: tabular-nums; }
+.na-book-main .na-book-slots button:enabled:hover { border-color: var(--wine); }
+.na-book-main .na-book-slots button[aria-pressed=true] { color: white; background: var(--wine); }
+.na-book-main button:disabled { cursor: not-allowed; }
+.na-book-main .na-book-summary > button:disabled { opacity: .52; }
+.na-book-main button:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }

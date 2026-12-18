@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thanh toán mô phỏng · Nail Atelier</title>
+<style>
+:root{--ink:#32212b;--dim:#78616c;--line:#e9dfe2;--rose:#a51657;--light:#faebf2;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:#f8f4f2;font-size:15px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 20%,#fbe9ed,transparent 54%)}main,header,footer{width:min(990px,92vw);margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:30px 0 24px;border-bottom:1px solid #e0d4d7}
+.brand{font:26px Georgia,serif;letter-spacing:-.6px}.brand i{color:#a3425a}
+.tag{display:inline-flex;gap:8px;align-items:center;background:#fff8;border:1px solid #dfcfd5;padding:7px 12px;border-radius:18px;font-size:12px;font-weight:600;color:#7a4359}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#b84777}
+.eyebrow{font-weight:700;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--rose)}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(30px,4vw,43px) Georgia,serif;letter-spacing:-1px;margin:34px 0 10px}p{line-height:1.55;color:var(--dim)}
+.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;margin:26px 0 21px;align-items:start}
+.card{background:#fffdfc;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 9px 30px #48253107}
+.summary{padding:28px}.banner{background:linear-gradient(115deg,#452333,#71314a 125%);position:relative;color:white;padding:28px 30px;overflow:hidden}
+.banner svg{position:absolute;right:-19px;bottom:-45px;width:170px;height:200px;color:#f6d2bf;opacity:.58}
+.banner .eyebrow{color:#f2c6d0}.price{font-size:clamp(29px,4vw,39px);font-weight:600;letter-spacing:-1px;margin-top:9px;font-variant-numeric:tabular-nums;position:relative}
+h2{font-size:19px;font-weight:600}h3{font-size:14px;font-weight:600}.small,small{font-size:13px;color:var(--dim);line-height:1.6}
+.details{padding:24px 29px}.item{display:flex;gap:13px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}.item strong{overflow-wrap:anywhere;display:block;margin-bottom:4px}.item>div{flex:1}
+.nail{flex:none;width:33px;height:46px;border-radius:50% 50% 36% 36%;box-shadow:inset 1px 1px 2px #fff,inset -3px -4px 6px #97416533,0 2px 4px #51153514;background:radial-gradient(circle at 60% 28%,#fff 0 2px,#b29260 2.5px,transparent 3px),linear-gradient(125deg,#cc888e,#ffe9df 43%,#e1a6b1 68%,#ffedc9)}
+.item:nth-child(even) .nail{filter:hue-rotate(-26deg)}.costs{padding:16px 0 0}.costs .row{line-height:2;font-size:14px}.costs .row:last-child{margin-top:10px;border-top:1px dashed #dacacd;padding-top:12px;font-weight:700;font-size:16px}.label{color:var(--dim)}
+.flow{border-bottom:1px solid var(--line);padding-bottom:19px;margin-bottom:17px}.flow h2{margin-bottom:8px}.pill{display:inline-block;padding:6px 12px;border-radius:20px;background:#fff0dd;color:#895211;font-size:13px;font-weight:600}.PAID{background:#e4f4ec;color:#1b6546}.FAILED,.CANCELLED{background:#fbe6e8;color:#942741}
+.actions{display:grid;gap:10px;margin-top:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,a.btn{appearance:none;line-height:1.35;font-family:inherit;font-size:14px;font-weight:600;text-align:center;cursor:pointer;border:1px solid #e0ced5;border-radius:12px;background:#fffdfc;color:#6d3649;padding:13px 9px;text-decoration:none;transition:.15s}
+button:hover,a.btn:hover{background:var(--light)}button.primary,a.primary{background:var(--rose);border-color:transparent;color:white;padding:15px}button.primary:hover,a.primary:hover{background:#891048}button:disabled{opacity:.6;cursor:wait}
+.log{border-top:1px solid var(--line);padding-top:18px;margin-top:21px}.log .row{font-size:13px;margin-top:12px}.log .row span{font-variant-numeric:tabular-nums}
+#note{margin-top:8px;font-size:14px}#error{color:#8f2335;background:#fff1f0;padding:14px;border-radius:10px;margin-bottom:18px;overflow-wrap:anywhere}#error:empty{display:none}
+footer{border-top:1px solid #e2d5da;padding:18px 0 35px;color:#74616a;font-size:13px;line-height:1.5}#order{font-weight:600;font-size:13px;overflow-wrap:anywhere}#new{border:none;background:none;padding:0;color:var(--rose);white-space:nowrap;text-decoration:underline;text-underline-offset:3px}.sub{display:flex;align-items:center;gap:8px}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:15px;margin:16px 0}header{padding:18px 0}.brand{font-size:22px}.tag{font-size:11px;padding:6px 9px}h1{margin-top:22px}.summary,.details,.banner{padding:20px}.item{padding:10px 0}.costs{padding-top:9px}.costs .row{line-height:1.7}.banner svg{width:144px}footer{align-items:start;flex-direction:column}.flow{padding-bottom:14px}.intro{font-size:14px}}
+
+header{padding:19px 0}h1{margin:20px 0 5px}.grid{margin:19px 0;grid-template-columns:1fr 1fr}.banner{padding:21px 26px}.price{margin-top:5px;font-size:33px}
+.details{text-align:center;padding:19px 22px}.details img{display:block;width:min(270px,100%);margin:10px auto;background:white;outline:1px solid var(--line);border-radius:12px}
+#phone{color:var(--rose);display:inline-block;margin-top:10px;font-size:13px}#clock{font-variant-numeric:tabular-nums;color:var(--rose)}
+#notice{font-size:14px;line-height:1.5;margin:10px 0 0}#log{line-height:1.6}.d{display:flex;align-items:center;justify-content:space-between;gap:10px}
+[hidden],.details img[hidden]{display:none!important}.message{padding:14px 0 0;font-size:14px}
+#stateIcon{border-radius:50%;margin:15px auto;font-size:32px;height:60px;width:60px;line-height:60px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.summary{order:2}.brand{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Nail <i>Atelier</i></div><span class="tag" id="mode">Bản mô phỏng</span></header>
+<main>
+<h1>Thanh toán bằng mã QR</h1>
+<p class="intro">Dùng camera điện thoại trên cùng Wi-Fi để mở trang xác nhận. Không chuyển tiền thật.</p>
+<div class="grid">
+<section class="card summary"><div class="row"><h2>Đơn hàng</h2><span id="order"></span></div>
+<div id="items"></div><div class="costs" id="costs"></div><div class="log" id="log"></div></section>
+<section class="card">
+<div class="banner">
+<svg viewBox="0 0 160 190" fill="none" stroke="currentColor" stroke-width=".9" aria-hidden="true">
+<g transform="translate(84 95)"><g id="petal"><path d="M0 0C-56-66-1-111 10-72Q21-43 0 0ZM0 0Q-6-60 1-78"/></g>
+<use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(135)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(225)"/><use href="#petal" transform="rotate(270)"/><use href="#petal" transform="rotate(315)"/><circle r="6" fill="#f2c7b4"/></g></svg>
+<div class="eyebrow" id="amountLabel">Số tiền mô phỏng</div><div class="price" id="total">—</div></div>
+<div class="details">
+<div class="d"><h2 id="heading">Đang tải giao dịch</h2><span class="pill" id="status" aria-live="polite">Đang kết nối</span></div>
+<div id="stateIcon" hidden></div>
+<img id="qr" alt="Mã QR mở trang xác nhận mô phỏng trên điện thoại" hidden>
+<div id="count" hidden>Mã còn hiệu lực <strong id="clock"></strong></div>
+<p id="netCheck" hidden style="overflow-wrap:anywhere;font-size:13px"></p><p id="notice"></p><a id="phone" target="_blank" rel="noopener noreferrer" hidden>Thử xác nhận ở tab khác ↗</a>
+<div class="actions"><button id="retry" class="primary" hidden>Thanh toán lại</button>
+<a id="account" class="btn" href="/account" hidden>Xem lịch sử đơn hàng</a></div>
+<p id="error" role="alert"></p>
+</div></section></div>
+</main><footer><span id="foot">Mô phỏng · Đơn hàng và thay đổi tồn kho được lưu trong dự án. Không nhập OTP.</span></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cash=x=>new Intl.NumberFormat('vi-VN').format(x)+' ₫';
+const id=Number(new URLSearchParams(location.search).get('orderId'));
+const label={PENDING:'Chờ xác nhận',PAID:'Thành công',FAILED:'Thất bại',CANCELLED:'Đã hủy'};
+let current='',attemptId,busy=false,timer,end=0;
+const part=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt||'';if(cls)e.className=cls;return e};
+function pair(parent,a,b){const r=part('div','','row');r.append(part('span',a),part('span',b));parent.append(r)}
+function count(){
+ const n=Math.max(0,Math.ceil((end-Date.now())/1000));
+ $('clock').textContent=[Math.floor(n/60),n%60].map(i=>String(i).padStart(2,'0')).join(':');
+ if(end&&n===0){$('qr').hidden=true;$('phone').hidden=true;$('netCheck').hidden=true}
+}
+function draw(o){
+ const p=o.payments[0],s=p.status,wait=s==='PENDING';
+ const key=o.orderCode+p.id+s+(o.url||'');
+ if(wait&&o.seconds){end=Date.now()+o.seconds*1000;count()}
+ if(wait)timer=setTimeout(()=>run(),1500);
+ if(key===current)return;
+ current=key;attemptId=p.id;
+ $('mode').textContent='QR · Mô phỏng';
+ $('order').textContent='#'+o.orderCode;$('total').textContent=cash(o.totalAmount);
+ $('items').replaceChildren();$('costs').replaceChildren();
+ for(const l of o.orderItems){const row=part('div','','item'),info=part('div');
+  info.append(part('strong',l.productName),part('small',[l.shape,l.length,'× '+l.quantity].join(' · ')));
+  row.append(part('span','','nail'),info,part('span',cash(l.price*l.quantity)));$('items').append(row)}
+ pair($('costs'),'Tiền hàng',cash(o.subtotal));if(+o.discountAmount)pair($('costs'),'Giảm giá','−'+cash(o.discountAmount));
+ pair($('costs'),'Phí giao hàng',cash(o.shippingFee));pair($('costs'),'Tổng cộng',cash(o.totalAmount));
+ const log=$('log');log.replaceChildren(part('h3','Lịch sử giao dịch'));
+ o.payments.forEach((a,i)=>pair(log,'Lần '+(o.payments.length-i)+' · '+new Date(a.date).toLocaleTimeString('vi-VN'),a.reason||label[a.status]||a.status));
+ $('heading').textContent='Lần thanh toán '+o.payments.length;
+ $('status').textContent=label[s]||s;$('status').className='pill '+s;
+ $('qr').hidden=$('phone').hidden=$('count').hidden=!wait||!o.qr;
+ $('netCheck').hidden=true;
+ if(wait&&o.qr){
+   document.querySelector('.intro').textContent=o.local?'Mở tab xác nhận trên máy tính này. Không chuyển tiền thật.':'Dùng camera điện thoại trên cùng Wi-Fi để mở trang xác nhận. Không chuyển tiền thật.';
+   $('qr').hidden=$('count').hidden=!!o.local;
+   if(!o.local){
+     const link=new URL(o.url);
+     if(link.protocol==='https:')document.querySelector('.intro').textContent='Quét QR bằng Camera. Trang HTTPS mô phỏng dùng được qua Wi-Fi hoặc dữ liệu di động. Không chuyển tiền thật.';
+     $('netCheck').textContent='Kiểm tra kết nối trên điện thoại · '+link.origin+'/check';
+     $('netCheck').hidden=false;
+   }
+   $('qr').src=o.qr;$('phone').href=o.url}
+ else{$('qr').removeAttribute('src');$('phone').removeAttribute('href');end=0}
+ $('notice').textContent=wait?(o.local?'Chế độ hai tab. Mở liên kết bên dưới trên chính máy tính này.':'Chọn “Xác nhận thanh toán” trên điện thoại. Trang này sẽ tự cập nhật.'):
+ s==='PAID'?'Đã ghi nhận thanh toán mô phỏng cho đơn '+o.orderCode+'.':s==='FAILED'?(p.reason||'Chưa thanh toán.')+' Thử lại để nhận mã QR mới cho cùng đơn hàng.':'Đơn hàng đã hủy.';
+ $('stateIcon').hidden=wait;$('stateIcon').className=s;$('stateIcon').textContent=s==='PAID'?'✓':'×';
+ $('retry').hidden=s!=='FAILED';$('account').hidden=false;
+ $('account').textContent=wait?'Để sau · Về tài khoản':'Xem lịch sử đơn hàng';
+}
+async function run(action){
+ if(busy)return;busy=true;clearTimeout(timer);
+ try{
+  const url='/api/payments/momo/demo'+(action?'':'?orderId='+id);
+  const r=await fetch(url,{method:action?'POST':'GET',headers:{'X-Atelier-Upload':'1','Content-Type':'application/json'},cache:'no-store',
+   body:action?JSON.stringify({orderId:id,attemptId,action}):undefined,signal:AbortSignal.timeout(10000)});
+  const j=await r.json();
+  if(!r.ok&&[400,401,403,404,503].includes(r.status)){ $('error').textContent=j.message||'Không thể mở đơn.';$('account').hidden=false;$('qr').hidden=$('phone').hidden=true;return }if(!r.ok)throw Error(j.message||'Hãy tải lại đơn.');
+  $('error').textContent='';draw(j.data);
+ }catch(e){$('error').textContent=e.message+' · Đang thử kết nối lại.';$('account').hidden=false;timer=setTimeout(()=>run(),3000)}
+ finally{busy=false}
+}
+$('retry').onclick=()=>run('retry');
+if(location.protocol==='file:')$('error').textContent='Hãy mở QR qua giỏ hàng Nail Atelier tại localhost:5173.';
+else{setInterval(count,400);run();window.addEventListener('pageshow',e=>{if(e.persisted)run()})}
+</script></body></html>

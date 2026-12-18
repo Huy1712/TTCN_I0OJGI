@@ -8,6 +8,8 @@ import multer from 'multer';
 import { prisma } from './config/db';
 import { sendResponse } from './utils/response';
 import { deliverEmail, notify } from './email';
+import { revenueReport } from './revenue';
+import { appointmentAdminRoutes } from './routes/adminAppointment.routes';
 
 export const adminRoutes = Router();
 export const receiptRoutes = Router();
@@ -35,6 +37,7 @@ adminRoutes.use((req, res, next) => { void (async () => {
   res.locals.adminId = userId;
   next();
 })().catch(next); });
+adminRoutes.use('/appointments', appointmentAdminRoutes);
 
 const slugOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const number = (v: unknown, lo: number, hi: number) =>
@@ -145,13 +148,16 @@ const designInfo = {
 const list = { take: 100, orderBy: newest };
 const person = { select: { fullName: true, email: true } } as const;
 adminRoutes.get('/dashboard', route(async (_req, res) => {
-  const [orders, pending, revenue, receipts, custom] = await Promise.all([
-    prisma.order.count(), prisma.order.count({ where: { status: 'PENDING' } }),
-    prisma.payment.aggregate({ where: { status: 'PAID' }, _sum: { amount: true } }),
-    prisma.payment.count({ where: { status: 'AWAITING_VERIFICATION' } }),
-    prisma.customOrder.count({ where: { status: { in: ['SUBMITTED', 'NEED_INFO'] } } }),
-  ]);
-  return ok(res, { orders, pending, revenue: Number(revenue._sum.amount ?? 0), receipts, custom });
+  res.set('Cache-Control', 'private, no-store');
+  const metrics = await prisma.$transaction(async tx => {
+    const [orders, pending, receipts, custom] = await Promise.all([
+      tx.order.count(), tx.order.count({ where: { status: 'PENDING' } }),
+      tx.payment.count({ where: { status: 'AWAITING_VERIFICATION' } }),
+      tx.customOrder.count({ where: { status: { in: ['SUBMITTED', 'NEED_INFO'] } } }),
+    ]);
+    return { orders, pending, receipts, custom, ...await revenueReport(tx) };
+  }, { isolationLevel: 'RepeatableRead' });
+  return ok(res, metrics);
 }));
 adminRoutes.get('/orders', route(async (_req, res) => {
   const orders = await prisma.order.findMany({
@@ -281,20 +287,24 @@ adminRoutes.patch('/orders/:id/status', route(async (req, res) => {
     if (cod && payment.status !== 'PENDING') return fail(409, 'Thanh toán COD đã thay đổi.');
     let next = orderNext[order.status];
     let note: string | null = null;
-    if (cod && order.status === 'SHIPPING') {
-      if (req.body.status === 'DELIVERY_FAILED') {
-        next = 'DELIVERY_FAILED';
-        note = text(req.body.reason, 2000);
-        if (!note) return fail(400, 'Nhập lý do giao thất bại.');
-      } else if (req.body.status === 'COMPLETED' && req.body.codCollected === true) {
+    if (order.status === 'SHIPPING' && req.body.status === 'DELIVERY_FAILED') {
+      next = 'DELIVERY_FAILED';
+      note = text(req.body.reason, 2000);
+      if (!note) return fail(400, 'Nhập lý do giao thất bại.');
+    } else if (cod && order.status === 'SHIPPING') {
+      if (req.body.status === 'COMPLETED' && req.body.codCollected === true) {
         note = 'Đã giao và đã thu tiền COD';
       } else return fail(409, 'Cần xác nhận đã giao và đã thu tiền COD.');
     }
-    if (cod && order.status === 'DELIVERY_FAILED') {
+    if (order.status === 'DELIVERY_FAILED') {
       next = 'SHIPPING';
-      note = 'Giao lại đơn COD';
+      note = cod ? 'Giao lại đơn COD' : 'Giao lại đơn đã thanh toán';
     }
     if (!next || next !== req.body.status) return fail(409, 'Không thể chuyển trạng thái đơn.');
+    if (req.body.codCollected === true && !(cod && order.status === 'SHIPPING' && next === 'COMPLETED'))
+      return fail(409, 'Chỉ xác nhận thu COD khi giao thành công.');
+    if (next === 'COMPLETED' && cod && req.body.codCollected !== true)
+      return fail(409, 'Cần xác nhận đã giao và đã thu tiền COD.');
     const updated = await tx.order.updateMany({
       where: { id, status: order.status }, data: { status: next }
     });
@@ -308,7 +318,7 @@ adminRoutes.patch('/orders/:id/status', route(async (req, res) => {
       await tx.payment.update({ where: { id: payment.id }, data: { status: 'PAID', paidAt: new Date(), verifiedById: res.locals.adminId, verifiedAt: new Date() } });
     return order;
   }, { isolationLevel: 'Serializable' });
-  notify('ORDER_STATUS_CHANGED', order.contactEmail, `Đơn ${order.orderCode} có trạng thái mới`, { userId: order.userId, orderId: id });
+  if(!/^[DS]-/.test(order.orderCode)) notify('ORDER_STATUS_CHANGED', order.contactEmail, `Đơn ${order.orderCode} có trạng thái mới`, { userId: order.userId, orderId: id });
   return ok(res, null);
 }));
 adminRoutes.patch('/orders/:id/cancel', route(async (req, res) => {
@@ -348,12 +358,23 @@ adminRoutes.patch('/payments/:id/verify', route(async (req, res) => {
   const id = idOf(req.params.id);
   const { approve } = req.body;
   if (typeof approve !== 'boolean') return fail(400, 'Kết quả đối soát không hợp lệ.');
-  const result = await prisma.payment.updateMany({ where: { id, method: 'BANK_TRANSFER',
-    status: 'AWAITING_VERIFICATION', receiptImage: { not: null }, order: { status: 'PENDING' } },
-    data: { status: approve ? 'PAID' : 'FAILED', verifiedAt: new Date(), verifiedById: res.locals.adminId } });
-  if (!result.count) return fail(409, 'Giao dịch không có biên lai hợp lệ đang chờ đối soát.');
-  const p = await prisma.payment.findUnique({ where: { id }, select: { order: { select: { id: true, contactEmail: true, orderCode: true, userId: true } } } });
-  if (p) notify('PAYMENT_RESULT', p.order.contactEmail, `Biên lai đơn ${p.order.orderCode}: ${approve ? 'đã xác nhận' : 'cần gửi lại'}`, { userId: p.order.userId, orderId: p.order.id });
+  const order = await prisma.$transaction(async tx => {
+    const payment = await tx.payment.findUnique({ where: { id }, select: {
+      method: true, status: true, amount: true, receiptUploadedAt: true,
+      order: { select: { id: true, status: true, totalAmount: true, contactEmail: true, orderCode: true, userId: true } }
+    } });
+    if (!payment || payment.method !== 'BANK_TRANSFER' || payment.status !== 'AWAITING_VERIFICATION' ||
+        payment.order.status !== 'PENDING' || !payment.receiptUploadedAt || !payment.amount.equals(payment.order.totalAmount))
+      return fail(409, 'Kiểm tra lại số tiền, trạng thái đơn và biên lai.');
+    const now = new Date();
+    const changed = await tx.payment.updateMany({ where: { id, orderId: payment.order.id, method: 'BANK_TRANSFER',
+      status: 'AWAITING_VERIFICATION', amount: payment.order.totalAmount, receiptImage: { not: null },
+      receiptUploadedAt: payment.receiptUploadedAt, order: { status: 'PENDING', payments: { none: { status: { in: ['PAID', 'REFUNDED'] } } } } },
+      data: { status: approve ? 'PAID' : 'FAILED', paidAt: approve ? now : null, verifiedAt: now, verifiedById: res.locals.adminId } });
+    if (changed.count !== 1) return fail(409, 'Biên lai đã thay đổi hoặc đã được đối soát.');
+    return payment.order;
+  }, { isolationLevel: 'Serializable' });
+  notify('PAYMENT_RESULT', order.contactEmail, `Biên lai đơn ${order.orderCode}: ${approve ? 'đã xác nhận' : 'cần gửi lại'}`, { userId: order.userId, orderId: order.id });
   return ok(res, null);
 }));
 adminRoutes.get('/payments/:id/receipt', route(async (req, res) => {
