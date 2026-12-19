@@ -31,6 +31,7 @@ enum PaymentMethod {
   COD
   BANK_TRANSFER
   MOMO
+  AT_STORE
 }
 
 enum PaymentStatus {
@@ -89,8 +90,11 @@ enum EmailStatus {
 enum AppointmentStatus {
   PENDING
   CONFIRMED
+  IN_PROGRESS
   COMPLETED
   CANCELLED
+  REJECTED
+  NO_SHOW
 }
 
 enum NailSize {
@@ -139,6 +143,8 @@ model User {
   verifiedPayments    Payment[]            @relation("PaymentVerifier")
   statusChanges       OrderStatusHistory[] @relation("StatusChangedBy")
   appointments        Appointment[]
+  appointmentActors   AppointmentHistory[] @relation("AppointmentActor")
+  appointmentCollectors AppointmentReceipt[] @relation("AppointmentCollector")
   reviews             Review[]
 
   @@map("users")
@@ -207,6 +213,7 @@ model Product {
   collections CollectionProduct[]
   cartItems   CartItem[]
   orderItems  OrderItem[]
+  appointments Appointment[]
   reviews     Review[]
 
   @@index([price])
@@ -321,6 +328,7 @@ model Order {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   orderItems    OrderItem[]
+  sourceAppointments Appointment[] @relation("AppointmentSourceOrder")
   payments      Payment[]
   couponUsage   CouponUsage?
   statusHistory OrderStatusHistory[]
@@ -337,6 +345,7 @@ model OrderItem {
   id          Int     @id @default(autoincrement())
   orderId     Int     @map("order_id")
   order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
   productId   Int     @map("product_id")
   product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   productName String     @map("product_name") @db.VarChar(255)
@@ -487,6 +496,7 @@ model CustomOrder {
   messages  CustomOrderMessage[]
   order     Order?
   emailLogs EmailLog[]
+  appointments Appointment[]
 
   @@index([userId])
   @@index([status])
@@ -552,21 +562,93 @@ model EmailLog {
 // ---------------------------------------------------------------------
 
 model Appointment {
-  id              Int               @id @default(autoincrement())
-  userId          Int?              @map("user_id")
-  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  customerName    String            @map("customer_name") @db.VarChar(100)
-  phone           String            @db.VarChar(20)
-  serviceName     String            @map("service_name")
-  appointmentDate DateTime          @map("appointment_date")
-  status          AppointmentStatus @default(PENDING)
-  notes           String?           @db.Text
-  createdAt       DateTime          @default(now()) @map("created_at")
+  id                  Int               @id @default(autoincrement())
+  code                String            @unique @db.VarChar(24)
+  userId              Int?              @map("user_id")
+  user                User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName        String            @map("customer_name") @db.VarChar(100)
+  phone               String            @db.VarChar(20)
+  serviceCode         String            @map("service_code") @db.VarChar(20)
+  serviceName         String            @map("service_name") @db.VarChar(150)
+  durationMinutes     Int               @map("duration_minutes")
+  appointmentDate     DateTime          @map("appointment_date")
+  endAt               DateTime          @map("end_at")
+  timeZone            String            @default("Asia/Ho_Chi_Minh") @map("time_zone")
+  status              AppointmentStatus @default(PENDING)
+  notes               String?           @db.Text
+  version             Int               @default(1)
+  idempotencyKey      String?           @map("idempotency_key") @db.VarChar(100)
+  requestHash         String?           @map("request_hash") @db.VarChar(64)
+  productId           Int?              @map("product_id")
+  product             Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sourceOrderId       Int?              @map("source_order_id")
+  sourceOrder         Order?            @relation("AppointmentSourceOrder", fields: [sourceOrderId], references: [id], onDelete: SetNull)
+  sourceOrderItemId   Int?              @map("source_order_item_id")
+  sourceOrderItem     OrderItem?        @relation(fields: [sourceOrderItemId], references: [id], onDelete: SetNull)
+  customOrderId       Int?              @map("custom_order_id")
+  customOrder         CustomOrder?      @relation(fields: [customOrderId], references: [id], onDelete: SetNull)
+  shape               NailShape?
+  length              NailLength?
+  itemNameSnapshot    String?           @map("item_name_snapshot") @db.VarChar(255)
+  itemPrice           Decimal           @default(0) @map("item_price") @db.Decimal(12, 0)
+  serviceFee          Decimal           @default(0) @map("service_fee") @db.Decimal(12, 0)
+  counterItemAmount   Decimal           @default(0) @map("counter_item_amount") @db.Decimal(12, 0)
+  counterDue          Decimal           @default(0) @map("counter_due") @db.Decimal(12, 0)
+  stockState          String            @default("NONE") @map("stock_state") @db.VarChar(16)
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
 
+  slots               AppointmentSlot[]
+  history             AppointmentHistory[]
+  receipt             AppointmentReceipt?
+
+  @@unique([userId, idempotencyKey])
   @@index([appointmentDate])
-  @@index([status])
-  @@index([userId])
+  @@index([status, appointmentDate])
+  @@index([userId, appointmentDate])
   @@map("appointments")
+}
+
+model AppointmentSlot {
+  id         Int         @id @default(autoincrement())
+  resourceId String      @map("resource_id") @db.VarChar(50)
+  slotStart  DateTime    @map("slot_start")
+  appointmentId Int      @map("appointment_id")
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  @@unique([resourceId, slotStart])
+  @@index([appointmentId])
+  @@map("appointment_slots")
+}
+
+model AppointmentHistory {
+  id            Int @id @default(autoincrement())
+  appointmentId Int @map("appointment_id")
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  actorId       Int? @map("actor_id")
+  actor         User? @relation("AppointmentActor", fields: [actorId], references: [id], onDelete: SetNull)
+  fromStatus    AppointmentStatus? @map("from_status")
+  toStatus      AppointmentStatus @map("to_status")
+  action        String @db.VarChar(30)
+  reason        String? @db.VarChar(200)
+  oldStart      DateTime? @map("old_start")
+  newStart      DateTime? @map("new_start")
+  createdAt     DateTime @default(now()) @map("created_at")
+  @@index([appointmentId, createdAt])
+  @@map("appointment_history")
+}
+
+model AppointmentReceipt {
+  id            Int @id @default(autoincrement())
+  appointmentId Int @unique @map("appointment_id")
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  serviceAmount Decimal @map("service_amount") @db.Decimal(12, 0)
+  productAmount Decimal @default(0) @map("product_amount") @db.Decimal(12, 0)
+  totalAmount   Decimal @map("total_amount") @db.Decimal(12, 0)
+  method        String @default("AT_STORE") @db.VarChar(20)
+  collectedById Int @map("collected_by_id")
+  collectedBy   User @relation("AppointmentCollector", fields: [collectedById], references: [id], onDelete: Restrict)
+  collectedAt   DateTime @default(now()) @map("collected_at")
+  @@map("appointment_receipts")
 }
 
 model Review {

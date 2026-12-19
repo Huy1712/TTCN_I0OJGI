@@ -25,6 +25,7 @@ export interface CheckoutQuote {
 }
 
 export interface CreateOrderInput {
+  momoMode?: "demo" | "sandbox" | "off";
   idempotencyKey: string;
   items: CheckoutLineInput[];
   paymentMethod: "BANK_TRANSFER" | "COD" | "MOMO";
@@ -43,8 +44,17 @@ export interface CreatedOrder {
 }
 
 export const orderApi = {
+  async momoConfig(signal?: AbortSignal) {
+    const res = await apiClient.get<{ enabled:boolean; mode:"demo"|"sandbox"|"off" }>("/payments/momo/configuration", {signal});
+    return res.data;
+  },
   async momoEnabled(signal?: AbortSignal) {
     return (await apiClient.get<{ enabled: boolean }>("/payments/momo/configuration", { signal })).data.enabled;
+  },
+  async checkMomo(orderId: number) {
+    const { data } = await apiClient.post<{ message: string }>("/payments/momo/query",
+      { orderId }, { headers: { "X-Atelier-Upload": "1" } });
+    return data.message;
   },
   async openMomo(orderId: number) {
     const { data } = await apiClient.post<{ payUrl: string }>("/payments/momo/create", { orderId }, { headers: { "X-Atelier-Upload": "1" } });

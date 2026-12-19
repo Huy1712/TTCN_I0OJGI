@@ -177,6 +177,8 @@ export const Header: React.FC = () => {
             Danh mục
           </Link>
 
+          <Link to="/appointments" className={`${navClass} ${isActive("/appointments") ? "text-[#342A2A]" : ""}`}>Đặt lịch</Link>
+
           <Link
             id="nav-custom-cta"
             to="/custom-design"

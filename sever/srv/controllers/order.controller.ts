@@ -7,7 +7,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { notify } from '../email';
-import { momoEnabled } from '../momo';
+import { momoEnabled, momoMode } from '../momoModes';
 import { prisma } from '../config/db';
 import { sendResponse } from '../utils/response';
 
@@ -382,6 +382,7 @@ const getRequestHash = (input: {
   lines: CheckoutLine[];
   couponCode: string | null;
   paymentMethod: PaymentMethod;
+  momoMode?: string;
   addressId: number | null;
   manualAddress: {
     recipientName: string;
@@ -454,6 +455,9 @@ export const createOrder = async (
           : body.paymentMethod === 'MOMO' && momoEnabled()
             ? PaymentMethod.MOMO
             : null;
+    if (paymentMethod === 'MOMO' && body.momoMode !== momoMode()) {
+      throw new CheckoutError('Chế độ MoMo vừa thay đổi. Vui lòng tải lại trang.', 409, 'MOMO_MODE_CHANGED');
+    }
     if (!paymentMethod) {
       throw new CheckoutError(
         'Phương thức thanh toán không được hỗ trợ.',
@@ -497,10 +501,11 @@ export const createOrder = async (
     }
     const transferReference =
       paymentMethod === PaymentMethod.BANK_TRANSFER &&
-      typeof body.transferReference === 'string'
+        typeof body.transferReference === 'string'
         ? body.transferReference.trim().slice(0, 100)
         : null;
     const requestHash = getRequestHash({
+      ...(paymentMethod==='MOMO'?{momoMode:momoMode()}:{}),
       lines,
       couponCode,
       paymentMethod,
@@ -630,7 +635,7 @@ export const createOrder = async (
 
           const order = await transaction.order.create({
             data: {
-              orderCode: `NA${Date.now().toString(36).toUpperCase()}${randomBytes(3)
+              orderCode: `${paymentMethod==='MOMO'?(momoMode()==='demo'?'D-':'S-'):'NA'}${Date.now().toString(36).toUpperCase()}${randomBytes(3)
                 .toString('hex')
                 .toUpperCase()}`,
               userId,
@@ -664,6 +669,7 @@ export const createOrder = async (
             data: {
               orderId: order.id,
               method: paymentMethod,
+              ...(paymentMethod==='MOMO'?{gatewayPayload:{mode:momoMode()}}:{}),
               status: 'PENDING',
               amount: quote.totalAmount,
               transferReference,
@@ -676,6 +682,31 @@ export const createOrder = async (
                 userId,
                 orderId: order.id,
                 discountAmount: quote.discountAmount,
+              },
+            });
+          }
+          for (const line of quote.items) {
+            const variant = {
+              cart: { userId },
+              productId: line.productId,
+              shape: line.shape,
+              length: line.length,
+            };
+
+            await transaction.cartItem.deleteMany({
+              where: {
+                ...variant,
+                quantity: { lte: line.quantity },
+              },
+            });
+
+            await transaction.cartItem.updateMany({
+              where: {
+                ...variant,
+                quantity: { gt: line.quantity },
+              },
+              data: {
+                quantity: { decrement: line.quantity },
               },
             });
           }
@@ -726,7 +757,7 @@ export const createOrder = async (
     if (!order) {
       throw new Error('Không thể hoàn tất giao dịch đặt hàng.');
     }
-    if (order.created) notify('ORDER_RECEIVED', order.order.contactEmail, `Đã nhận đơn hàng ${order.order.orderCode}`, { userId, orderId: order.order.id });
+    if (order.created && paymentMethod!=='MOMO') notify('ORDER_RECEIVED', order.order.contactEmail, `Đã nhận đơn hàng ${order.order.orderCode}`, { userId, orderId: order.order.id });
     sendResponse(res, order.created ? 201 : 200, true, 'Đặt hàng thành công.', toOrderResponse(order.order));
   } catch (error) {
     next(error);

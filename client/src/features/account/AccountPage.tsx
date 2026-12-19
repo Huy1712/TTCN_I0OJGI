@@ -1,3 +1,4 @@
+import { DesignReply } from "../custom-design/DesignReply";
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiClient } from "../../lib/apiClient";
@@ -11,9 +12,12 @@ type AccountOrder = { id: number; orderCode: string; status: string; totalAmount
   orderItems: { productName: string; shape: string; length: string; quantity: number; price: string }[] };
 
 export const AccountPage: React.FC = () => {
-  const { user, customRequests, respond, designError } = useCustomDesign();
+  const { user, customRequests, respond, supplement, designError } = useCustomDesign();
+  const [moMode,setMoMode]=useState<"demo"|"sandbox"|"off">("off");
+  useEffect(()=>{const ctrl=new AbortController();void orderApi.momoConfig(ctrl.signal).then(x=>{if(!ctrl.signal.aborted)setMoMode(x.enabled?x.mode:"off")}).catch(()=>{});return ()=>ctrl.abort()},[]);
   const [history, setHistory] = useState<AccountOrder[]>([]);
   const [error, setError] = useState("");
+  const [check, setCheck] = useState<{ id: number; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async (signal?: AbortSignal) => {
     const { data } = await apiClient.get<AccountOrder[]>("/orders", { signal });
@@ -21,7 +25,7 @@ export const AccountPage: React.FC = () => {
   }, []);
   useEffect(() => {
     const c = new AbortController();
-    setHistory([]); setError("");
+    setHistory([]); setError(""); setCheck(null);
     if (user) void load(c.signal).catch(e => { if (!c.signal.aborted) setError(e.message); });
     return () => c.abort();
   }, [user?.id, load]);
@@ -119,7 +123,7 @@ export const AccountPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#342A2A] text-[#FFFCF8] text-[10px] font-semibold uppercase">
-                      {ord.orderStatus}
+                      {ord.orderStatus === "DELIVERY_FAILED" ? "Giao thất bại" : ord.orderStatus}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#B98C68]/25 text-[#342A2A] text-[10px] font-semibold uppercase">
                       {ord.paymentStatus}
@@ -144,9 +148,25 @@ export const AccountPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                {ord.paymentMethod === "MOMO" && ord.paymentStatus === "PENDING" && ord.orderStatus === "PENDING" &&
-                  <button type="button" disabled={busy} className="border rounded px-2 py-1"
-                    onClick={() => void action(() => orderApi.openMomo(ord.id))}>Mở MoMo Sandbox</button>}
+                {ord.paymentMethod === "MOMO" && check?.id === ord.id &&
+                  <p role="status">{check.message}</p>}
+                {ord.paymentMethod === "MOMO" && ((moMode==="demo" && ord.orderNumber.startsWith("D-")) || (moMode==="sandbox" && ord.orderNumber.startsWith("S-"))) && ord.orderStatus === "PENDING" &&
+                  ["PENDING", "FAILED"].includes(ord.paymentStatus ?? "") && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={busy} className="border rounded px-2 py-1"
+                      onClick={() => void action(async () => {
+                        setCheck({ id: ord.id, message: "Đang kiểm tra với MoMo…" });
+                        try { setCheck({ id: ord.id, message: await orderApi.checkMomo(ord.id) }); }
+                        catch (e) { setCheck(null); throw e; }
+                      })}>Kiểm tra MoMo</button>
+                    <button type="button" disabled={busy} className="border rounded px-2 py-1"
+                      onClick={() => void action(async () => {
+                        setCheck(null);
+                        try { await orderApi.openMomo(ord.id); }
+                        catch (err) { await load(); throw err; }
+                      })}>{ord.paymentStatus === "FAILED" ? "Thanh toán lại MoMo" : (moMode==="demo"?"Mở QR mô phỏng":"Mở MoMo Sandbox")}</button>
+                  </div>
+                )}
                 {ord.paymentMethod === "BANK_TRANSFER" && ord.orderStatus === "PENDING" &&
                   ["PENDING", "FAILED", "AWAITING_VERIFICATION"].includes(ord.paymentStatus ?? "") && (
                   <form className="space-y-2 text-xs" onSubmit={e => {
@@ -162,7 +182,7 @@ export const AccountPage: React.FC = () => {
 
                 <div className="pt-2 border-t border-[#342A2A]/10 flex items-center justify-between text-xs">
                   <span className="text-[#342A2A]/70">
-                    Phương thức: {ord.paymentMethod}
+                    Phương thức: {ord.paymentMethod==="MOMO"?(ord.orderNumber.startsWith("D-")?"MoMo · Mô phỏng":ord.orderNumber.startsWith("S-")?"MoMo Sandbox":"MoMo · Đơn cũ"):ord.paymentMethod}
                   </span>
                   <span className="text-sm font-bold text-[#B98C68]">
                     Tổng: {formatVnd(ord.totalAmount)}
@@ -206,11 +226,13 @@ export const AccountPage: React.FC = () => {
                 {req.adminResponse ? (
                   <div className="p-3 rounded-xl bg-[#FFFCF8] border border-[#B98C68]/40 text-xs">
                     <strong className="text-[#B98C68]">
-                      Báo giá từ Atelier:
+                      Phản hồi từ Atelier:
                     </strong>{" "}
                     {req.adminResponse}
                   </div>
                 ) : null}
+
+                <DesignReply request={req} send={supplement} />
 
                 {req.quotedPrice ? (
                   <div className="flex items-center justify-between pt-2 border-t border-[#342A2A]/10">

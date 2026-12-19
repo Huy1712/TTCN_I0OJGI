@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- NA-HTTPS-2 --><meta name="referrer" content="same-origin"><title>Nail Atelier · Xác nhận mô phỏng</title>
+<style>
+:root{--ink:#32212b;--dim:#78616c;--line:#e9dfe2;--rose:#a51657;--light:#faebf2;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:#f8f4f2;font-size:15px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 20%,#fbe9ed,transparent 54%)}main,header,footer{width:min(990px,92vw);margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:30px 0 24px;border-bottom:1px solid #e0d4d7}
+.brand{font:26px Georgia,serif;letter-spacing:-.6px}.brand i{color:#a3425a}
+.tag{display:inline-flex;gap:8px;align-items:center;background:#fff8;border:1px solid #dfcfd5;padding:7px 12px;border-radius:18px;font-size:12px;font-weight:600;color:#7a4359}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#b84777}
+.eyebrow{font-weight:700;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--rose)}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(30px,4vw,43px) Georgia,serif;letter-spacing:-1px;margin:34px 0 10px}p{line-height:1.55;color:var(--dim)}
+.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;margin:26px 0 21px;align-items:start}
+.card{background:#fffdfc;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 9px 30px #48253107}
+.summary{padding:28px}.banner{background:linear-gradient(115deg,#452333,#71314a 125%);position:relative;color:white;padding:28px 30px;overflow:hidden}
+.banner svg{position:absolute;right:-19px;bottom:-45px;width:170px;height:200px;color:#f6d2bf;opacity:.58}
+.banner .eyebrow{color:#f2c6d0}.price{font-size:clamp(29px,4vw,39px);font-weight:600;letter-spacing:-1px;margin-top:9px;font-variant-numeric:tabular-nums;position:relative}
+h2{font-size:19px;font-weight:600}h3{font-size:14px;font-weight:600}.small,small{font-size:13px;color:var(--dim);line-height:1.6}
+.details{padding:24px 29px}.item{display:flex;gap:13px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}.item strong{overflow-wrap:anywhere;display:block;margin-bottom:4px}.item>div{flex:1}
+.nail{flex:none;width:33px;height:46px;border-radius:50% 50% 36% 36%;box-shadow:inset 1px 1px 2px #fff,inset -3px -4px 6px #97416533,0 2px 4px #51153514;background:radial-gradient(circle at 60% 28%,#fff 0 2px,#b29260 2.5px,transparent 3px),linear-gradient(125deg,#cc888e,#ffe9df 43%,#e1a6b1 68%,#ffedc9)}
+.item:nth-child(even) .nail{filter:hue-rotate(-26deg)}.costs{padding:16px 0 0}.costs .row{line-height:2;font-size:14px}.costs .row:last-child{margin-top:10px;border-top:1px dashed #dacacd;padding-top:12px;font-weight:700;font-size:16px}.label{color:var(--dim)}
+.flow{border-bottom:1px solid var(--line);padding-bottom:19px;margin-bottom:17px}.flow h2{margin-bottom:8px}.pill{display:inline-block;padding:6px 12px;border-radius:20px;background:#fff0dd;color:#895211;font-size:13px;font-weight:600}.PAID{background:#e4f4ec;color:#1b6546}.FAILED,.CANCELLED{background:#fbe6e8;color:#942741}
+.actions{display:grid;gap:10px;margin-top:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,a.btn{appearance:none;line-height:1.35;font-family:inherit;font-size:14px;font-weight:600;text-align:center;cursor:pointer;border:1px solid #e0ced5;border-radius:12px;background:#fffdfc;color:#6d3649;padding:13px 9px;text-decoration:none;transition:.15s}
+button:hover,a.btn:hover{background:var(--light)}button.primary,a.primary{background:var(--rose);border-color:transparent;color:white;padding:15px}button.primary:hover,a.primary:hover{background:#891048}button:disabled{opacity:.6;cursor:wait}
+.log{border-top:1px solid var(--line);padding-top:18px;margin-top:21px}.log .row{font-size:13px;margin-top:12px}.log .row span{font-variant-numeric:tabular-nums}
+#note{margin-top:8px;font-size:14px}#error{color:#8f2335;background:#fff1f0;padding:14px;border-radius:10px;margin-bottom:18px;overflow-wrap:anywhere}#error:empty{display:none}
+footer{border-top:1px solid #e2d5da;padding:18px 0 35px;color:#74616a;font-size:13px;line-height:1.5}#order{font-weight:600;font-size:13px;overflow-wrap:anywhere}#new{border:none;background:none;padding:0;color:var(--rose);white-space:nowrap;text-decoration:underline;text-underline-offset:3px}.sub{display:flex;align-items:center;gap:8px}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:15px;margin:16px 0}header{padding:18px 0}.brand{font-size:22px}.tag{font-size:11px;padding:6px 9px}h1{margin-top:22px}.summary,.details,.banner{padding:20px}.item{padding:10px 0}.costs{padding-top:9px}.costs .row{line-height:1.7}.banner svg{width:144px}footer{align-items:start;flex-direction:column}.flow{padding-bottom:14px}.intro{font-size:14px}}
+
+body{background:linear-gradient(145deg,#fff6ef,#f5e5eb);padding:0 0 30px}header,main{width:min(440px,91%)}header{padding:24px 0;border:0}.brand{font-size:22px}.banner{text-align:center;padding:32px 12px}
+.spoke{font:italic 35px Georgia,serif;color:#fcdedb;margin-bottom:13px}.details{text-align:center;padding:24px 21px}.row{margin:16px 0;text-align:left;font-size:14px}
+h1{font:600 21px "Segoe UI",Arial,sans-serif;letter-spacing:-.4px;margin:13px 0 17px}
+#code{overflow-wrap:anywhere}button{width:100%;font-size:16px}.actions{margin:18px 0 8px}#note{padding:14px 4px 2px;font-size:14px}
+.disclaimer{margin:19px auto 0;text-align:center;font-size:13px;padding:0 7px}#seconds{font-variant-numeric:tabular-nums}#retry{margin-top:12px}[hidden]{display:none!important}
+</style></head><body>
+<header><div class="brand">Nail <i>Atelier</i></div><span class="tag">Mô phỏng</span></header>
+<main><section class="card">
+<div class="banner"><div class="spoke">NA</div><div class="eyebrow">Số tiền mô phỏng</div><div id="amount" class="price">—</div></div>
+<div class="details">
+<span id="state" class="pill">Đang kiểm tra</span>
+<h1 id="title" aria-live="polite">Thanh toán MoMo</h1>
+<div class="row"><span class="label">Cửa hàng</span><strong>Nail Atelier</strong></div>
+<div class="row"><span class="label">Mã đơn hàng</span><strong id="code">—</strong></div>
+<div id="time" class="row" hidden><span class="label">Còn lại</span><strong id="seconds"></strong></div>
+<div id="buttons" class="actions" hidden>
+<button class="primary" id="ok">Xác nhận thanh toán</button><button id="no">Từ chối thanh toán</button>
+</div><p id="note" role="status"></p>
+<button id="retry" hidden>Kiểm tra lại</button></div></section>
+<p class="disclaimer">Đây là trang thực hành của Nail Atelier. Không chuyển tiền thật, không yêu cầu OTP hoặc đăng nhập ví.</p></main>
+<script>
+'use strict';
+const $=k=>document.getElementById(k),token=location.hash.slice(1);
+let until=0,busy=false;
+function ended(message,again=false){
+ until=0;$('buttons').hidden=$('time').hidden=true;$('state').textContent='Chưa xác nhận';$('state').className='pill FAILED';
+ $('title').textContent='Kiểm tra lại trên máy tính';$('note').textContent=message;$('retry').hidden=!again;
+}
+function tick(){
+ if(!until)return;
+ const n=Math.ceil((until-Date.now())/1000);
+ if(n<=0){ended('Mã QR hết hạn. Hãy tạo mã mới trên máy tính.');return}
+ $('seconds').textContent=[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
+}
+async function submit(action){
+ if(busy)return;
+ if(!/^[a-zA-Z0-9_-]{32}$/.test(token)){ended('Hãy quét mã QR đang hiển thị trên máy tính.');return}
+ busy=true;$('ok').disabled=$('no').disabled=true;$('retry').hidden=true;
+ try{
+  const r=await fetch('./result',{method:'POST',credentials:'omit',cache:'no-store',
+    headers:{'Content-Type':'application/json','X-Nail-Demo':'1'},body:JSON.stringify({token,action}),signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(10000):undefined});
+  const p=await r.json();
+  if(!r.ok){ended(p.message,r.status===409||r.status>=500);return}
+  $('amount').textContent=new Intl.NumberFormat('vi-VN').format(p.amount)+' ₫';$('code').textContent=p.code;
+  const waiting=p.status==='PENDING',paid=p.status==='PAID';
+  $('buttons').hidden=$('time').hidden=!waiting;$('state').className='pill '+p.status;
+  $('state').textContent=waiting?'Chờ xác nhận':paid?'Thành công':'Chưa thanh toán';
+  $('title').textContent=waiting?'Xác nhận đơn hàng':paid?'Thanh toán mô phỏng thành công':'Giao dịch chưa thành công';
+  $('note').textContent=waiting?'Kiểm tra mã đơn và số tiền trước khi xác nhận.':paid?'Máy tính sẽ tự cập nhật. Bạn có thể đóng trang này.':(p.reason||'Đơn đã thay đổi.')+' Quay lại máy tính để kiểm tra.';
+  until=waiting?Date.now()+1000*p.seconds:0;tick();
+ }catch{ended('Mất kết nối. Kiểm tra Wi-Fi và trạng thái trên máy tính trước khi thử lại.',true)}
+ finally{busy=false;$('ok').disabled=$('no').disabled=false}
+}
+$('ok').onclick=()=>submit('success');$('no').onclick=()=>submit('failure');$('retry').onclick=()=>submit('read');
+setInterval(tick,500);submit('read');
+</script></body></html>

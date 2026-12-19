@@ -13,7 +13,7 @@ import accountRoutes from './routes/account.routes';
 import orderRoutes from './routes/order.routes';
 import { adminRoutes, customDesignRoutes, productMedia, receiptRoutes } from './admin';
 import { listCollections } from './controllers/product.controller';
-import { momoRoutes } from './momo';
+import { momoRoutes } from './momoModes';
 
 import { notFoundHandler, globalErrorHandler } from './middlewares/errorHandler';
 

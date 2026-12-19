@@ -15,7 +15,7 @@ export const HomePage: React.FC = () => {
   const featured = products.filter(product => product.featured);
   const showcase = [...(featured.length ? featured : products)]
     .sort((a, b) => (originalOrder.get(a.slug) ?? originalOrder.size) - (originalOrder.get(b.slug) ?? originalOrder.size))
-    .slice(0, 4);
+    .slice(0, 8);
   const collection = collections.find(c => c.slug === HOME_PREVIEW_COLLECTION.slug) ?? collections[0];
   return (
     <div>

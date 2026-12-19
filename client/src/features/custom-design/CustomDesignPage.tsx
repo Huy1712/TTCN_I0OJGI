@@ -1,3 +1,4 @@
+import { DesignReply } from "./DesignReply";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCustomDesign } from "./useCustomDesign";
@@ -5,7 +6,7 @@ import { formatVnd } from "../../config/brand";
 
 export const CustomDesignPage: React.FC = () => {
   const navigate = useNavigate();
-  const { user, customRequests, createDesign, respond, designError } = useCustomDesign();
+  const { user, customRequests, createDesign, respond, supplement, designError } = useCustomDesign();
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const acceptCustomRequestQuote = async (id: number, accept = true) => {
@@ -282,6 +283,7 @@ export const CustomDesignPage: React.FC = () => {
                       {req.adminResponse}
                     </div>
                   ) : null}
+                  <DesignReply request={req} send={supplement} />
                 </div>
               </div>
 

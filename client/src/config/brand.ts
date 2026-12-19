@@ -32,7 +32,7 @@ export const brandConfig: BrandConfig = {
   logoUrl: import.meta.env.VITE_BRAND_LOGO_URL || null,
   contact: {
     email: import.meta.env.VITE_BRAND_EMAIL || "concierge@nail-atelier.vn",
-    phone: import.meta.env.VITE_BRAND_PHONE || "028 3822 8899",
+    phone: import.meta.env.VITE_BRAND_PHONE || "084 2828 775",
     address:
       import.meta.env.VITE_BRAND_ADDRESS ||
       "88 Đồng Khởi, Quận 1, TP. Hồ Chí Minh",
