@@ -238,6 +238,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
   // Quick login form state in modal
   const [quickEmail, setQuickEmail] = useState("minhanh@nail-atelier.vn");
   const [quickPass, setQuickPass] = useState("LuxuryNail2026");
+  const [quickPassVisible, setQuickPassVisible] = useState(false);
 
   const [customRequests, setCustomRequests] = useState<CustomDesignRecord[]>(
     INITIAL_CUSTOM_REQUESTS
@@ -848,14 +849,50 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({
                 >
                   Mật khẩu
                 </label>
-                <input
-                  id="quick-pass"
-                  type="password"
-                  value={quickPass}
-                  onChange={(e) => setQuickPass(e.target.value)}
-                  required
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1EA] border border-[#342A2A]/15 text-sm"
-                />
+                <div className="relative">
+                  <input
+                    id="quick-pass"
+                    type={quickPassVisible ? "text" : "password"}
+                    value={quickPass}
+                    onChange={(e) => setQuickPass(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#F7F1EA] border border-[#342A2A]/15 text-sm"
+                  />
+                  <button
+                    type="button"
+                    aria-label={quickPassVisible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    aria-pressed={quickPassVisible}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setQuickPassVisible((visible) => !visible)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-full text-[#342A2A]/65 hover:text-[#342A2A]"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      {quickPassVisible ? (
+                        <>
+                          <path d="M3 3l18 18" />
+                          <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                          <path d="M9.9 5.2A10.7 10.7 0 0112 5c5.5 0 9 7 9 7a14.6 14.6 0 01-3 3.8" />
+                          <path d="M6.2 6.2C3.9 7.7 2 12 2 12s3.5 7 10 7a10.5 10.5 0 004.1-.8" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
+                  </button>
+                </div>
               </div>
 
               <div className="flex gap-2 text-[11px]">

@@ -140,6 +140,7 @@ model User {
   customOrderMessages CustomOrderMessage[]
   couponUsages        CouponUsage[]
   emailLogs           EmailLog[]
+  passwordResetTokens PasswordResetToken[]
   verifiedPayments    Payment[]            @relation("PaymentVerifier")
   statusChanges       OrderStatusHistory[] @relation("StatusChangedBy")
   appointments        Appointment[]
@@ -148,6 +149,19 @@ model User {
   reviews             Review[]
 
   @@map("users")
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash") @db.Text
+  attempts  Int      @default(0)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("password_reset_tokens")
 }
 
 model Session {

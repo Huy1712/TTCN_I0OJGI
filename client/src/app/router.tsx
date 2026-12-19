@@ -1,10 +1,11 @@
 import React from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { PageTransition } from "../components/layout/PageTransition";
 import { AccountPage } from "../features/account/AccountPage";
 import { LoginPage } from "../features/auth/LoginPage";
+import { PasswordResetPage } from "../features/auth/PasswordResetPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { CheckoutPage } from "../features/cart/CheckoutPage";
 import { CatalogPage } from "../features/catalog/CatalogPage";
@@ -45,6 +46,8 @@ export const AppRouter: React.FC = () => {
 
               {/* 6. Xác Thực Thành Viên (Task 02) */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/forgot-password" element={<PasswordResetPage />} />
+              <Route path="/reset-password" element={<Navigate to="/forgot-password" replace />} />
               <Route path="/register" element={<RegisterPage />} />
 
               {/* 7. Kiểm Tra Trạng Thái Nền Tảng (Task 01) */}

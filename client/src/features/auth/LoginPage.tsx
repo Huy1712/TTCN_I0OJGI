@@ -23,6 +23,7 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 interface LocationState {
   from?: string;
+  email?: string;
 }
 
 export const LoginPage: React.FC = () => {
@@ -35,6 +36,7 @@ export const LoginPage: React.FC = () => {
 
   const {
     register,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
@@ -83,6 +85,8 @@ export const LoginPage: React.FC = () => {
       }
     }
   };
+
+  const emailForReset = watch("email").trim();
 
   return (
     <section
@@ -168,9 +172,23 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
+        <div style={{ textAlign: "center", marginTop: "var(--space-3)" }}>
+          <Link
+            to="/forgot-password"
+            state={{ ...state, email: emailForReset }}
+            style={{
+              fontSize: "var(--text-caption-xs)",
+              color: "var(--color-text-muted)",
+              textDecoration: "underline",
+            }}
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
+
         <div
           style={{
-            marginTop: "var(--space-6)",
+            marginTop: "var(--space-3)",
             paddingTop: "var(--space-4)",
             borderTop: "1px solid var(--color-border-hairline)",
             textAlign: "center",

@@ -21,6 +21,6 @@ Không cấp quyền qua giao diện đăng ký. Các thao tác ghi của Admin 
 
 Ảnh sản phẩm được lưu trong `sever/uploads/products` mặc định. Có thể đặt `PRODUCT_UPLOAD_DIR` thành thư mục lưu trữ bền vững; sao lưu thư mục ảnh cùng cơ sở dữ liệu. Dev proxy của Vite chuyển cả API và ảnh qua `/api`.
 
-Để gửi email và thử thao tác Gửi lại, đặt `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` và, nếu nhà cung cấp yêu cầu, `SMTP_USER`, `SMTP_PASS` trong `.env` của backend. Thiếu cấu hình hoặc gửi lỗi được ghi vào nhật ký, không hoàn tác đơn hàng.
+Để gửi email thông báo và mã xác minh đặt lại mật khẩu, bắt buộc cấu hình `SMTP_HOST` và `SMTP_FROM`; đặt thêm `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` theo nhà cung cấp email trong `.env` của backend. Ví dụ Gmail dùng `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` là địa chỉ Gmail, `SMTP_PASS` là Mật khẩu ứng dụng Google (không phải mật khẩu đăng nhập Gmail) và `SMTP_FROM` là địa chỉ gửi tương ứng. Mã khôi phục có 6 chữ số, hết hạn sau 10 phút và bị khóa sau 5 lần nhập sai. Sau khi cập nhật schema, áp dụng migration bằng `npx prisma migrate deploy`.
 
 MoMo chỉ dùng máy chủ Sandbox. Đặt `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`, `MOMO_IPN_URL` (URL HTTPS công khai trỏ tới `POST /api/payments/momo/ipn`) và `MOMO_REDIRECT_URL` (trang tài khoản frontend). Checkout chỉ hiển thị MoMo khi đủ cấu hình. Việc quay lại cửa hàng không xác nhận thanh toán; trạng thái chỉ đổi từ IPN có chữ ký và số tiền hợp lệ. Không có nút giả lập thanh toán trong trang quản trị.

@@ -24,6 +24,16 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface PasswordResetRequest {
+  email: string;
+}
+
+export interface PasswordResetConfirmation {
+  email: string;
+  code: string;
+  password: string;
+}
+
 export interface ShippingAddress {
   id: number;
   recipientName: string;
@@ -80,6 +90,14 @@ export const authApi = {
       setCsrfToken(sessionData.csrfToken);
     }
     return sessionData.user;
+  },
+
+  async requestPasswordReset(payload: PasswordResetRequest): Promise<void> {
+    await apiClient.post("/auth/password-reset/request", payload);
+  },
+
+  async resetPassword(payload: PasswordResetConfirmation): Promise<void> {
+    await apiClient.post("/auth/password-reset/confirm", payload);
   },
 
   async logout(): Promise<void> {

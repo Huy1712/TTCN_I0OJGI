@@ -13,6 +13,22 @@ function transport() {
   }) };
 }
 
+export function isEmailTransportConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM);
+}
+
+export async function sendPasswordResetEmail(toEmail: string, code: string): Promise<void> {
+  const smtp = transport();
+  if (!smtp) throw new Error('SMTP chưa được cấu hình.');
+
+  await smtp.client.sendMail({
+    from: smtp.from,
+    to: toEmail,
+    subject: 'Mã xác minh đặt lại mật khẩu Nail Atelier',
+    text: `Mã xác minh đặt lại mật khẩu Nail Atelier của bạn là: ${code}\n\nMã có hiệu lực trong 10 phút và chỉ dùng một lần. Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email.`,
+  });
+}
+
 export async function deliverEmail(id: number) {
   const row = await prisma.emailLog.findUnique({ where: { id } });
   if (!row || row.status === 'SENT') return;
